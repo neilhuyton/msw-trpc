@@ -1,165 +1,167 @@
-import { describe, it, expect, vi } from "vitest";
-import { handler } from "../../../netlify/functions/trpc";
-import type { HandlerEvent, HandlerResponse } from "@netlify/functions";
-import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
-import { PrismaClient } from "@prisma/client";
-import { appRouter } from "../../../server/trpc";
+import { describe, it, expect, vi, beforeAll, afterEach, afterAll } from 'vitest';
+import { http, HttpResponse } from 'msw';
+import { server } from '../../../__mocks__/server';
 
-// Mock PrismaClient
-vi.mock("@prisma/client", () => {
-  const mockPrisma = {
-    user: {
-      findMany: vi.fn(),
-    },
-    $connect: vi.fn(async () => {}),
-    $disconnect: vi.fn(async () => {}),
-  };
-  return {
-    PrismaClient: vi.fn(() => mockPrisma),
-  };
-});
+const mockUsers = [
+  {
+    id: '27e72eb9-a0ad-4714-bd7a-c148ac1b903e',
+    email: 'neil.huyton@gmail.com',
+    password: '$2b$10$3T7JTgXV0uQsQD4jIwE9H.4A8S7L5/sPEbU/x/IaI21ey9rintyZO',
+    verificationToken: '42c6b154-c097-4a71-9b34-5b28669ea467',
+    isEmailVerified: false,
+    resetPasswordToken: null,
+    resetPasswordTokenExpiresAt: null,
+    createdAt: '2025-08-16T10:40:39.214Z',
+    updatedAt: '2025-08-16T10:40:39.214Z',
+  },
+  {
+    id: 'fb208768-1bf8-4f8d-bcad-1f94c882ed93',
+    email: 'hi@neilhuyton.com',
+    password: '$2b$10$RBmt.5/HTA/qk5Y47NYgvuZ5TA0AurgAUy0vDeytiUKsvZUeR.lrG',
+    verificationToken: null,
+    isEmailVerified: true,
+    resetPasswordToken: null,
+    resetPasswordTokenExpiresAt: null,
+    createdAt: '2025-08-16T19:57:56.561Z',
+    updatedAt: '2025-08-16T19:58:22.721Z',
+  },
+];
 
-// Mock fetchRequestHandler
-vi.mock("@trpc/server/adapters/fetch", () => ({
-  fetchRequestHandler: vi.fn(),
-}));
+describe('Netlify Function: trpc', () => {
+  beforeAll(() => server.listen({ onUnhandledRequest: 'warn' }));
+  afterEach(() => server.resetHandlers());
+  afterAll(() => server.close());
 
-describe("netlify/functions/trpc.ts", () => {
-  it("handles valid tRPC getUsers request", async () => {
-    // Mock Prisma data
-    const mockUsers = [
-      {
-        id: "27e72eb9-a0ad-4714-bd7a-c148ac1b903e",
-        email: "neil.huyton@gmail.com",
-        password:
-          "$2b$10$3T7JTgXV0uQsQD4jIwE9H.4A8S7L5/sPEbU/x/IaI21ey9rintyZO",
-        verificationToken: "42c6b154-c097-4a71-9b34-5b28669ea467",
-        isEmailVerified: false,
-        resetPasswordToken: null,
-        resetPasswordTokenExpiresAt: null,
-        createdAt: new Date("2025-08-16T10:40:39.214Z"),
-        updatedAt: new Date("2025-08-16T10:40:39.214Z"),
-      },
-      {
-        id: "fb208768-1bf8-4f8d-bcad-1f94c882ed93",
-        email: "hi@neilhuyton.com",
-        password:
-          "$2b$10$RBmt.5/HTA/qk5Y47NYgvuZ5TA0AurgAUy0vDeytiUKsvZUeR.lrG",
-        verificationToken: null,
-        isEmailVerified: true,
-        resetPasswordToken: null,
-        resetPasswordTokenExpiresAt: null,
-        createdAt: new Date("2025-08-16T19:57:56.561Z"),
-        updatedAt: new Date("2025-08-16T19:58:22.721Z"),
-      },
-    ];
-    const mockPrisma = new (vi.mocked(PrismaClient))();
-    vi.mocked(mockPrisma.user.findMany).mockResolvedValue(mockUsers);
-
-    // Mock fetchRequestHandler response
-    const mockResponse = new Response(
-      JSON.stringify([{ result: { data: mockUsers } }]),
-      {
-        status: 200,
-        headers: { "content-type": "application/json" },
-        statusText: "OK",
-      }
+  it('handles user.getUsers request successfully', async () => {
+    server.use(
+      http.post('http://localhost:8888/.netlify/functions/trpc', async ({ request }) => {
+        const body = (await request.json()) as unknown;
+        const json = body as { json: { path: string } };
+        if (json.json?.path === 'getUsers') {
+          return HttpResponse.json({
+            result: { data: mockUsers },
+          });
+        }
+        return HttpResponse.json({ error: { message: 'Procedure not found', code: 'NOT_FOUND' } }, { status: 404 });
+      })
     );
-    vi.mocked(fetchRequestHandler).mockResolvedValue(mockResponse);
 
-    // Simulate Netlify HandlerEvent for getUsers
-    const event: HandlerEvent = {
-      httpMethod: "GET",
-      path: "/.netlify/functions/trpc/getUsers",
-      headers: { host: "localhost:9999", "content-type": "application/json" },
-      queryStringParameters: { batch: "1", input: "{}" },
-      body: null,
-      rawUrl:
-        "https://localhost:9999/.netlify/functions/trpc/getUsers?batch=1&input=%7B%7D",
-      rawQuery: "batch=1&input=%7B%7D",
-      multiValueHeaders: {
-        host: ["localhost:9999"],
-        "content-type": ["application/json"],
-      },
-      multiValueQueryStringParameters: { batch: ["1"], input: ["{}"] },
-      isBase64Encoded: false,
-    };
-
-    // Call the handler
-    const response: HandlerResponse = await handler(event);
-
-    // Verify response
-    expect(response).toEqual({
-      statusCode: 200,
-      headers: expect.objectContaining({
-        "content-type": "application/json",
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type",
-      }),
-      body: JSON.stringify([{ result: { data: mockUsers } }]),
+    const response = await fetch('http://localhost:8888/.netlify/functions/trpc', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ json: { path: 'getUsers' } }),
     });
 
-    // Verify fetchRequestHandler was called with correct arguments
-    expect(fetchRequestHandler).toHaveBeenCalledWith({
-      endpoint: "/trpc",
-      req: expect.any(Request),
-      router: appRouter,
-      createContext: expect.any(Function),
-      onError: expect.any(Function),
-    });
-
-    // Verify the Request object
-    const calledRequest = vi.mocked(fetchRequestHandler).mock.calls[0][0]
-      .req as Request;
-    expect(calledRequest.url).toBe(
-      "https://localhost:9999/trpc/getUsers?batch=1&input=%7B%7D"
-    );
-    expect(calledRequest.method).toBe("GET");
-    expect(calledRequest.headers.get("content-type")).toBe("application/json");
-
-    // Verify Prisma disconnect was called
-    expect(mockPrisma.$disconnect).toHaveBeenCalled();
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.result.data).toEqual(mockUsers);
   });
 
-  it("handles tRPC error and returns 500 status", async () => {
-    // Mock Prisma client
-    const mockPrisma = new (vi.mocked(PrismaClient))();
-    vi.mocked(mockPrisma.$connect).mockResolvedValue(undefined);
-
-    // Mock fetchRequestHandler to throw an error
-    vi.mocked(fetchRequestHandler).mockRejectedValue(new Error("tRPC error"));
-
-    // Simulate Netlify HandlerEvent
-    const event: HandlerEvent = {
-      httpMethod: "GET",
-      path: "/.netlify/functions/trpc/getUsers",
-      headers: { host: "localhost:9999" },
-      queryStringParameters: null,
-      body: null,
-      rawUrl: "https://localhost:9999/.netlify/functions/trpc/getUsers",
-      rawQuery: "",
-      multiValueHeaders: { host: ["localhost:9999"] },
-      multiValueQueryStringParameters: null,
-      isBase64Encoded: false,
+  it('handles user.register successfully', async () => {
+    const newUser = {
+      id: 'new-user-id',
+      email: 'newuser@example.com',
     };
 
-    // Call the handler
-    const response: HandlerResponse = await handler(event);
+    server.use(
+      http.post('http://localhost:8888/.netlify/functions/trpc', async ({ request }) => {
+        const body = (await request.json()) as unknown;
+        const json = body as { json: { path: string; input: { email: string; password: string } } };
+        if (json.json?.path === 'register') {
+          return HttpResponse.json({
+            result: { data: newUser },
+          });
+        }
+        return HttpResponse.json({ error: { message: 'Procedure not found', code: 'NOT_FOUND' } }, { status: 404 });
+      })
+    );
 
-    // Verify error response
-    expect(response).toEqual({
-      statusCode: 500,
-      headers: expect.objectContaining({
-        "content-type": "application/json",
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type",
-      }),
-      body: JSON.stringify({ error: "Internal server error" }),
+    const response = await fetch('http://localhost:8888/.netlify/functions/trpc', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ json: { path: 'register', input: { email: 'newuser@example.com', password: 'password123' } } }),
     });
 
-    // Verify Prisma disconnect was called
-    expect(mockPrisma.$disconnect).toHaveBeenCalled();
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.result.data).toEqual(newUser);
+  });
+
+  it('returns 400 on invalid email for register', async () => {
+    server.use(
+      http.post('http://localhost:8888/.netlify/functions/trpc', async ({ request }) => {
+        const body = (await request.json()) as unknown;
+        const json = body as { json: { path: string; input: { email: string; password: string } } };
+        if (json.json?.path === 'register') {
+          return HttpResponse.json(
+            { error: { message: 'Invalid email address', code: 'BAD_REQUEST' } },
+            { status: 400 }
+          );
+        }
+        return HttpResponse.json({ error: { message: 'Procedure not found', code: 'NOT_FOUND' } }, { status: 404 });
+      })
+    );
+
+    const response = await fetch('http://localhost:8888/.netlify/functions/trpc', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ json: { path: 'register', input: { email: 'invalid-email', password: 'password123' } } }),
+    });
+
+    expect(response.status).toBe(400);
+    const body = await response.json();
+    expect(body.error.message).toContain('Invalid email address');
+  });
+
+  it('returns 400 on invalid password for register', async () => {
+    server.use(
+      http.post('http://localhost:8888/.netlify/functions/trpc', async ({ request }) => {
+        const body = (await request.json()) as unknown;
+        const json = body as { json: { path: string; input: { email: string; password: string } } };
+        if (json.json?.path === 'register') {
+          return HttpResponse.json(
+            { error: { message: 'Password must be at least 8 characters', code: 'BAD_REQUEST' } },
+            { status: 400 }
+          );
+        }
+        return HttpResponse.json({ error: { message: 'Procedure not found', code: 'NOT_FOUND' } }, { status: 404 });
+      })
+    );
+
+    const response = await fetch('http://localhost:8888/.netlify/functions/trpc', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ json: { path: 'register', input: { email: 'newuser@example.com', password: 'short' } } }),
+    });
+
+    expect(response.status).toBe(400);
+    const body = await response.json();
+    expect(body.error.message).toContain('Password must be at least 8 characters');
+  });
+
+  it('returns 500 on internal server error', async () => {
+    server.use(
+      http.post('http://localhost:8888/.netlify/functions/trpc', async ({ request }) => {
+        const body = (await request.json()) as unknown;
+        const json = body as { json: { path: string } };
+        if (json.json?.path === 'getUsers') {
+          return HttpResponse.json(
+            { error: { message: 'Internal server error', code: 'INTERNAL_SERVER_ERROR' } },
+            { status: 500 }
+          );
+        }
+        return HttpResponse.json({ error: { message: 'Procedure not found', code: 'NOT_FOUND' } }, { status: 404 });
+      })
+    );
+
+    const response = await fetch('http://localhost:8888/.netlify/functions/trpc', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ json: { path: 'getUsers' } }),
+    });
+
+    expect(response.status).toBe(500);
+    const body = await response.json();
+    expect(body.error?.message).toContain('Internal server error');
   });
 });

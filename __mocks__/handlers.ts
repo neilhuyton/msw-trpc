@@ -41,11 +41,38 @@ export const handlers = [
     console.log('MSW responding with:', response);
     return HttpResponse.json(response, { status: 200 });
   }),
-  http.all('*', ({ request }) => {
-    console.log('MSW unmatched request:', {
+  http.post('http://localhost/.netlify/functions/trpc', async ({ request }) => {
+    const body = (await request.json()) as unknown;
+    const json = body as { json: { path: string; input: { email: string; password: string } } };
+    console.log('MSW intercepted:', {
       method: request.method,
       url: request.url,
+      body: json,
     });
+
+    if (json.json?.path === 'register') {
+      if (!json.json.input.email.includes('@')) {
+        return HttpResponse.json(
+          { error: { message: 'Invalid email address', code: 'BAD_REQUEST' } },
+          { status: 400 }
+        );
+      }
+      if (json.json.input.password.length < 8) {
+        return HttpResponse.json(
+          { error: { message: 'Password must be at least 8 characters', code: 'BAD_REQUEST' } },
+          { status: 400 }
+        );
+      }
+      return HttpResponse.json({
+        result: {
+          data: {
+            id: 'new-user-id',
+            email: json.json.input.email,
+          },
+        },
+      });
+    }
+
     return HttpResponse.json({ error: 'No matching handler' }, { status: 404 });
   }),
 ];

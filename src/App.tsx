@@ -1,9 +1,30 @@
 import { trpc } from './trpc';
+import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 
 function App() {
+  const queryClient = useQueryClient();
   const { data: users, isLoading: loadingUsers, error, isError, isFetching } = trpc.getUsers.useQuery();
+  const registerMutation = trpc.register.useMutation({
+    onSuccess: () => {
+      alert('Registration successful!');
+      setEmail('');
+      setPassword('');
+      queryClient.invalidateQueries({ queryKey: ['getUsers'] });
+    },
+    onError: (error) => {
+      alert(`Registration failed: ${error.message}`);
+    },
+  });
 
-  // Log query status for debugging
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+
+  const handleRegister = (e: React.FormEvent) => {
+    e.preventDefault();
+    registerMutation.mutate({ email, password });
+  };
+
   console.log('tRPC query status:', {
     data: users,
     isLoading: loadingUsers,
@@ -27,7 +48,27 @@ function App() {
 
   return (
     <div>
-      <h1>User List</h1>
+      <h1>User Registration</h1>
+      <form onSubmit={handleRegister}>
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="Enter your email"
+          required
+        />
+        <input
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Enter your password"
+          required
+        />
+        <button type="submit" disabled={registerMutation.isPending}>
+          {registerMutation.isPending ? 'Registering...' : 'Register'}
+        </button>
+      </form>
+      <h2>User List</h2>
       <ul>
         {users?.map((user) => (
           <li key={user.id}>{user.email || 'Unnamed'}</li>
