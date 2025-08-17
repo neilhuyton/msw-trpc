@@ -1,15 +1,19 @@
-// src/App.tsx
 import { trpc } from './trpc';
 
 function App() {
-  const { data: greeting, isLoading: loadingGreeting } = trpc.hello.useQuery({ name: 'React' });
-  const { data: users, isLoading: loadingUsers } = trpc.getUsers.useQuery();
+  const { data: users, isLoading: loadingUsers, error } = trpc.getUsers.useQuery();
+  console.log('tRPC query status:', {
+    data: users,
+    isLoading: loadingUsers,
+    error: error?.message,
+    errorDetails: error ? JSON.stringify(error, null, 2) : undefined,
+  });
 
-  if (loadingGreeting || loadingUsers) return <div>Loading...</div>;
+  if (loadingUsers) return <div>Loading...</div>;
+  if (error) return <div>Error: {error.message}</div>;
 
   return (
     <div>
-      <div>{greeting?.greeting}</div>
       <ul>
         {users?.map((user) => (
           <li key={user.id}>{user.email || 'Unnamed'}</li>

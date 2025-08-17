@@ -1,12 +1,11 @@
 // netlify/functions/trpc.ts
 import { fetchRequestHandler } from '@trpc/server/adapters/fetch';
-import { Handler, HandlerEvent, HandlerContext, HandlerResponse } from '@netlify/functions';
+import { HandlerEvent, HandlerResponse } from '@netlify/functions';
 import { appRouter } from '../../server/trpc';
 import { PrismaClient } from '@prisma/client';
 
-export const handler = async (event: HandlerEvent, context: HandlerContext): Promise<HandlerResponse> => {
+export const handler = async (event: HandlerEvent): Promise<HandlerResponse> => {
   const prisma = new PrismaClient();
-  // console.log('Prisma client initialized:', prisma);
 
   const queryString = event.queryStringParameters
     ? new URLSearchParams(event.queryStringParameters as Record<string, string>).toString()
@@ -17,10 +16,6 @@ export const handler = async (event: HandlerEvent, context: HandlerContext): Pro
   const headers = Object.fromEntries(
     Object.entries(event.headers || {}).filter(([, value]) => value !== undefined)
   ) as Record<string, string>;
-
-  console.log('Event path:', event.path);
-  console.log('Resolved path:', path);
-  console.log('Constructed URL:', url);
 
   try {
     const response = await fetchRequestHandler({

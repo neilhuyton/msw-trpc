@@ -10,7 +10,7 @@ const queryClient = new QueryClient();
 const trpcClient = trpc.createClient({
   links: [
     httpBatchLink({
-      url: '/.netlify/functions/trpc', // Updated URL
+      url: '/.netlify/functions/trpc',
     }),
   ],
 });
