@@ -1,9 +1,9 @@
-import { describe, it, expect, vi } from 'vitest';
-import { appRouter } from '../../../server/trpc';
-import { PrismaClient } from '@prisma/client';
+import { describe, it, expect, vi } from "vitest";
+import { appRouter } from "../../server/trpc";
+import { PrismaClient } from "@prisma/client";
 
 // Mock PrismaClient
-vi.mock('@prisma/client', () => {
+vi.mock("@prisma/client", () => {
   const mockPrisma = {
     user: {
       findMany: vi.fn(),
@@ -14,11 +14,11 @@ vi.mock('@prisma/client', () => {
   };
 });
 
-describe('server/trpc.ts', () => {
-  it('initializes appRouter with getUsers procedure', async () => {
+describe("server/trpc.ts", () => {
+  it("initializes appRouter with getUsers procedure", async () => {
     // Verify appRouter is defined
     expect(appRouter).toBeDefined();
-    expect(appRouter).toHaveProperty('getUsers');
+    expect(appRouter).toHaveProperty("getUsers");
 
     // Get the mocked Prisma client
     const mockPrisma = new (vi.mocked(PrismaClient))();
@@ -26,26 +26,26 @@ describe('server/trpc.ts', () => {
     // Mock the user.findMany method to return sample data
     const mockUsers = [
       {
-        id: '1',
-        email: 'user1@example.com',
-        password: 'password1',
+        id: "1",
+        email: "user1@example.com",
+        password: "password1",
         verificationToken: null,
         isEmailVerified: false,
         resetPasswordToken: null,
         resetPasswordTokenExpiresAt: null,
-        createdAt: new Date('2025-01-01T00:00:00Z'),
-        updatedAt: new Date('2025-01-01T00:00:00Z'),
+        createdAt: new Date("2025-01-01T00:00:00Z"),
+        updatedAt: new Date("2025-01-01T00:00:00Z"),
       },
       {
-        id: '2',
-        email: 'user2@example.com',
-        password: 'password2',
+        id: "2",
+        email: "user2@example.com",
+        password: "password2",
         verificationToken: null,
         isEmailVerified: false,
         resetPasswordToken: null,
         resetPasswordTokenExpiresAt: null,
-        createdAt: new Date('2025-01-02T00:00:00Z'),
-        updatedAt: new Date('2025-01-02T00:00:00Z'),
+        createdAt: new Date("2025-01-02T00:00:00Z"),
+        updatedAt: new Date("2025-01-02T00:00:00Z"),
       },
     ];
     vi.mocked(mockPrisma.user.findMany).mockResolvedValue(mockUsers);
