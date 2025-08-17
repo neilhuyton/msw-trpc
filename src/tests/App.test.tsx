@@ -5,6 +5,7 @@ import { httpBatchLink } from '@trpc/client';
 import { trpc } from '../trpc';
 import App from '../App';
 import { server } from '../mocks/server';
+import '@testing-library/jest-dom';
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 afterEach(() => server.resetHandlers());
@@ -16,10 +17,10 @@ describe('App Component', () => {
     const trpcClient = trpc.createClient({
       links: [
         httpBatchLink({
-          url: 'http://localhost/.netlify/functions/trpc', // Remove port
+          url: 'http://localhost/.netlify/functions/trpc',
           fetch: async (url, options) => {
             console.log('tRPC fetching:', { url: url.toString(), options });
-            return fetch(url, { ...options, signal: null }); // Use null for signal
+            return fetch(url, { ...options, signal: null });
           },
         }),
       ],
@@ -35,13 +36,13 @@ describe('App Component', () => {
 
     await waitFor(
       () => {
-        expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
+        expect(screen.queryByText('Loading users...')).not.toBeInTheDocument();
         expect(screen.queryByText(/Error:/i)).not.toBeInTheDocument();
       },
       { timeout: 10000 }
     );
 
-    expect(screen.getByText('user1@example.com')).toBeInTheDocument();
-    expect(screen.getByText('user2@example.com')).toBeInTheDocument();
+    expect(screen.getByText('neil.huyton@gmail.com')).toBeInTheDocument();
+    expect(screen.getByText('hi@neilhuyton.com')).toBeInTheDocument();
   });
 });

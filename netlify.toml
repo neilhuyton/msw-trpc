@@ -1,8 +1,12 @@
-# netlify.toml
 [build]
   command = "pnpm build"
-  functions = "netlify/functions"
   publish = "dist"
 
 [functions]
-  included_files = ["node_modules/.prisma/client/**", "node_modules/@prisma/client/**"]
+  included_files = [
+    "node_modules/.prisma/client/**",
+    "node_modules/@prisma/client/**"
+  ]
+
+[functions_directory]
+  directory = "netlify/functions"
