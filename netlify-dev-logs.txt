@@ -18,8 +18,9 @@
 > msw-trpc@0.0.0 dev /home/neil/Projects/msw-trpc
 > vite
 
+[2m8:02:56 PM[22m [36m[1m[vite][22m[39m [90m[2m(client)[22m[39m Re-optimizing dependencies because vite config has changed
 
-  [32m[1mVITE[22m v7.1.2[39m  [2mready in [0m[1m130[22m[2m[0m ms[22m
+  [32m[1mVITE[22m v7.1.2[39m  [2mready in [0m[1m160[22m[2m[0m ms[22m
 
   [32m➜[39m  [1mLocal[22m:   [36mhttp://localhost:[1m5173[22m/[39m
 [2m  [32m➜[39m  [1mNetwork[22m[2m: use [22m[1m--host[22m[2m to expose[22m
@@ -32,10 +33,10 @@
 
 ◈ Loaded function trpc
 Request from ::1: GET /.netlify/functions/trpc/getUsers?batch=1&input=%7B%7D
-Response with status 200 in 1292 ms.
+Response with status 500 in 5906 ms.
 Request from ::1: GET /.netlify/functions/trpc/getUsers?batch=1&input=%7B%7D
-Response with status 200 in 1106 ms.
-Request from ::1: POST /.netlify/functions/trpc/register?batch=1
-Response with status 200 in 1388 ms.
+Response with status 500 in 5650 ms.
 Request from ::1: GET /.netlify/functions/trpc/getUsers?batch=1&input=%7B%7D
-Response with status 200 in 1142 ms.
+Response with status 500 in 5700 ms.
+Request from ::1: GET /.netlify/functions/trpc/getUsers?batch=1&input=%7B%7D
+Response with status 500 in 5605 ms.

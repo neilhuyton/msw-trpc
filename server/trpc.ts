@@ -1,7 +1,7 @@
-import { initTRPC } from '@trpc/server';
-import { PrismaClient } from '@prisma/client';
-import { z } from 'zod';
-import bcrypt from 'bcrypt';
+import { initTRPC } from "@trpc/server";
+import { PrismaClient } from "@prisma/client";
+import { z } from "zod";
+import bcrypt from "bcrypt";
 
 const t = initTRPC.context<{ prisma: PrismaClient }>().create();
 
@@ -12,8 +12,10 @@ export const appRouter = t.router({
   register: t.procedure
     .input(
       z.object({
-        email: z.string().email({ message: 'Invalid email address' }),
-        password: z.string().min(8, { message: 'Password must be at least 8 characters' }),
+        email: z.string().email({ message: "Invalid email address" }),
+        password: z
+          .string()
+          .min(8, { message: "Password must be at least 8 characters" }),
       })
     )
     .mutation(async ({ input, ctx }) => {
@@ -24,7 +26,7 @@ export const appRouter = t.router({
       });
 
       if (existingUser) {
-        throw new Error('Email already registered');
+        throw new Error("Email already registered");
       }
 
       const hashedPassword = await bcrypt.hash(password, 10);
@@ -37,6 +39,33 @@ export const appRouter = t.router({
           isEmailVerified: false,
         },
       });
+
+      return { id: user.id, email: user.email };
+    }),
+  login: t.procedure
+    .input(
+      z.object({
+        email: z.string().email({ message: "Invalid email address" }),
+        password: z
+          .string()
+          .min(8, { message: "Password must be at least 8 characters" }),
+      })
+    )
+    .mutation(async ({ input, ctx }) => {
+      const { email, password } = input;
+
+      const user = await ctx.prisma.user.findUnique({
+        where: { email },
+      });
+
+      if (!user) {
+        throw new Error("Invalid email or password");
+      }
+
+      const isPasswordValid = await bcrypt.compare(password, user.password);
+      if (!isPasswordValid) {
+        throw new Error("Invalid email or password");
+      }
 
       return { id: user.id, email: user.email };
     }),

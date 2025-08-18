@@ -1,3 +1,5 @@
+// __mocks__/handlers.ts
+
 import { http, HttpResponse } from 'msw';
 
 export const handlers = [
@@ -41,38 +43,104 @@ export const handlers = [
     console.log('MSW responding with:', response);
     return HttpResponse.json(response, { status: 200 });
   }),
-  http.post('http://localhost/.netlify/functions/trpc', async ({ request }) => {
-    const body = (await request.json()) as unknown;
-    const json = body as { json: { path: string; input: { email: string; password: string } } };
+  http.post('http://localhost/.netlify/functions/trpc/:procedure', async ({ request, params }) => {
+    const body = (await request.json()) as { [key: string]: { id?: number; email: string; password: string } };
     console.log('MSW intercepted:', {
       method: request.method,
       url: request.url,
-      body: json,
+      body,
+      params,
     });
 
-    if (json.json?.path === 'register') {
-      if (!json.json.input.email.includes('@')) {
+    const procedure = params.procedure;
+    const input = body['0'];
+    const id = input?.id ?? 0;
+
+    if (procedure === 'register') {
+      if (!input?.email.includes('@')) {
         return HttpResponse.json(
-          { error: { message: 'Invalid email address', code: 'BAD_REQUEST' } },
+          [
+            {
+              id,
+              error: {
+                message: 'Invalid email address',
+                code: -32001, // JSON-RPC server error
+                data: { code: 'BAD_REQUEST', httpStatus: 400, path: 'register' },
+              },
+            },
+          ],
           { status: 400 }
         );
       }
-      if (json.json.input.password.length < 8) {
+      if (input?.password.length < 8) {
         return HttpResponse.json(
-          { error: { message: 'Password must be at least 8 characters', code: 'BAD_REQUEST' } },
+          [
+            {
+              id,
+              error: {
+                message: 'Password must be at least 8 characters',
+                code: -32001, // JSON-RPC server error
+                data: { code: 'BAD_REQUEST', httpStatus: 400, path: 'register' },
+              },
+            },
+          ],
           { status: 400 }
         );
       }
-      return HttpResponse.json({
-        result: {
-          data: {
-            id: 'new-user-id',
-            email: json.json.input.email,
+      return HttpResponse.json([
+        {
+          id,
+          result: {
+            data: {
+              id: 'new-user-id',
+              email: input.email,
+            },
           },
         },
-      });
+      ]);
     }
 
-    return HttpResponse.json({ error: 'No matching handler' }, { status: 404 });
+    if (procedure === 'login') {
+      if (input?.email === 'testuser@example.com' && input?.password === 'password123') {
+        return HttpResponse.json([
+          {
+            id,
+            result: {
+              data: {
+                id: 'test-user-id',
+                email: input.email,
+              },
+            },
+          },
+        ]);
+      }
+      return HttpResponse.json(
+        [
+          {
+            id,
+            error: {
+              message: 'Invalid email or password',
+              code: -32001, // JSON-RPC server error
+              data: { code: 'UNAUTHORIZED', httpStatus: 401, path: 'login' },
+            },
+          },
+        ],
+        { status: 401 }
+      );
+    }
+
+    return HttpResponse.json(
+      [
+        {
+          id,
+          error: {
+            message: 'Procedure not found',
+            code: -32601, // JSON-RPC method not found
+            data: { code: 'NOT_FOUND', httpStatus: 404, path: procedure },
+          },
+        },
+      ],
+      { status: 404 }
+    );
   }),
 ];
