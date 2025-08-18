@@ -1,0 +1,58 @@
+// src/components/Register.tsx
+
+import { useState } from "react";
+import { trpc } from "../trpc";
+import { useQueryClient } from "@tanstack/react-query";
+
+function Register() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const queryClient = useQueryClient();
+  const registerMutation = trpc.register.useMutation({
+    onSuccess: () => {
+      alert("Registration successful!");
+      setEmail("");
+      setPassword("");
+      queryClient.invalidateQueries({ queryKey: ["getUsers"] });
+    },
+    onError: (error) => {
+      alert(`Registration failed: ${error.message}`);
+    },
+  });
+
+  const handleRegister = (e: React.FormEvent) => {
+    e.preventDefault();
+    registerMutation.mutate({ email, password });
+  };
+
+  return (
+    <div className="form-container">
+      <h2>User Registration</h2>
+      <form onSubmit={handleRegister}>
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="Enter your email"
+          required
+        />
+        <input
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Enter your password"
+          required
+        />
+        <button type="submit" disabled={registerMutation.isPending}>
+          {registerMutation.isPending ? "Registering..." : "Register"}
+        </button>
+      </form>
+      {registerMutation.isSuccess && <p>Registration successful!</p>}
+      {registerMutation.isError && (
+        <p>Registration failed: {registerMutation.error.message}</p>
+      )}
+    </div>
+  );
+}
+
+export default Register;
