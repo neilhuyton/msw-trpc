@@ -1,6 +1,9 @@
+// src/App.tsx
+
 import { trpc } from './trpc';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import LoginForm from './components/LoginForm';
 
 function App() {
   const queryClient = useQueryClient();
@@ -48,7 +51,8 @@ function App() {
 
   return (
     <div>
-      <h1>User Registration</h1>
+      <h1>User Management</h1>
+      <h2>User Registration</h2>
       <form onSubmit={handleRegister}>
         <input
           type="email"
@@ -68,6 +72,11 @@ function App() {
           {registerMutation.isPending ? 'Registering...' : 'Register'}
         </button>
       </form>
+      {registerMutation.isSuccess && <p>Registration successful!</p>}
+      {registerMutation.isError && <p>Registration failed: {registerMutation.error.message}</p>}
+      
+      <LoginForm />
+      
       <h2>User List</h2>
       <ul>
         {users?.map((user) => (
