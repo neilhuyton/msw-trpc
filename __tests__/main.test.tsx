@@ -1,24 +1,72 @@
-// __tests__/main.test.tsx
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
 import { createMemoryHistory } from '@tanstack/history';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { trpc } from '../src/trpc';
 import { router } from '../src/router';
 import { server } from '../__mocks__/server';
 import '@testing-library/jest-dom';
 import { http, HttpResponse } from 'msw';
-import { act } from 'react-dom/test-utils';
+import { act } from 'react';
 import { useAuthStore } from '../src/store/authStore';
+import { httpBatchLink } from '@trpc/client';
 
 describe('main.tsx', () => {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+      mutations: { retry: false },
+    },
+  });
+
+  const trpcClient = trpc.createClient({
+    links: [
+      httpBatchLink({
+        url: 'http://localhost:8888/.netlify/functions/trpc',
+        fetch: async (input: RequestInfo | URL, options?: RequestInit) => {
+          console.log('tRPC fetching:', { url: input.toString(), options });
+          return fetch(input, { ...options, signal: options?.signal ?? null });
+        },
+      }),
+    ],
+  });
+
+  const setup = async (initialPath: string = '/') => {
+    const mockRootElement = document.createElement('div');
+    mockRootElement.id = 'root';
+    document.body.appendChild(mockRootElement);
+
+    const history = createMemoryHistory({ initialEntries: [initialPath] });
+    const testRouter = createRouter({
+      ...router.options,
+      history,
+      routeTree: router.routeTree,
+    });
+
+    await act(async () => {
+      render(
+        <trpc.Provider client={trpcClient} queryClient={queryClient}>
+          <QueryClientProvider client={queryClient}>
+            <RouterProvider router={testRouter} />
+          </QueryClientProvider>
+        </trpc.Provider>,
+        { container: mockRootElement }
+      );
+    });
+
+    return { history, mockRootElement };
+  };
+
   beforeAll(() => {
     vi.spyOn(window, 'alert').mockImplementation(() => {});
-    server.listen({ onUnhandledRequest: 'warn' });
+    server.listen({ onUnhandledRequest: 'error' });
   });
 
   afterEach(() => {
     server.resetHandlers();
     useAuthStore.setState({ isLoggedIn: false });
+    queryClient.clear();
     vi.clearAllMocks();
   });
 
@@ -28,28 +76,7 @@ describe('main.tsx', () => {
   });
 
   it('renders login form by default on home route', async () => {
-    server.use(
-      http.get('http://localhost:8888/.netlify/functions/trpc/getUsers', () => {
-        return HttpResponse.json([
-          {
-            result: {
-              data: [
-                { id: '1', email: 'user1@example.com' },
-                { id: '2', email: 'user2@example.com' },
-              ],
-            },
-          },
-        ]);
-      })
-    );
-
-    const mockRootElement = document.createElement('div');
-    mockRootElement.id = 'root';
-    document.body.appendChild(mockRootElement);
-
-    await act(async () => {
-      render(<RouterProvider router={router} />, { container: mockRootElement });
-    });
+    const { mockRootElement } = await setup('/');
 
     await waitFor(
       () => {
@@ -66,6 +93,10 @@ describe('main.tsx', () => {
   });
 
   it('navigates to users route and displays user list when logged in', async () => {
+    await act(async () => {
+      useAuthStore.setState({ isLoggedIn: true });
+    });
+
     server.use(
       http.get('http://localhost:8888/.netlify/functions/trpc/getUsers', () => {
         return HttpResponse.json([
@@ -81,24 +112,14 @@ describe('main.tsx', () => {
       })
     );
 
-    await act(async () => {
-      useAuthStore.setState({ isLoggedIn: true });
-    });
-
-    const mockRootElement = document.createElement('div');
-    mockRootElement.id = 'root';
-    document.body.appendChild(mockRootElement);
-
-    await act(async () => {
-      render(<RouterProvider router={router} />, { container: mockRootElement });
-    });
+    const { mockRootElement } = await setup('/');
 
     await waitFor(() => {
       expect(screen.getByText('Users')).toBeInTheDocument();
     });
 
     await act(async () => {
-      await fireEvent.click(screen.getByText('Users'));
+      fireEvent.click(screen.getByText('Users'));
     });
 
     await waitFor(
@@ -114,35 +135,7 @@ describe('main.tsx', () => {
   });
 
   it('redirects to home when accessing users route while not logged in', async () => {
-    server.use(
-      http.get('http://localhost:8888/.netlify/functions/trpc/getUsers', () => {
-        return HttpResponse.json([
-          {
-            result: {
-              data: [
-                { id: '1', email: 'user1@example.com' },
-                { id: '2', email: 'user2@example.com' },
-              ],
-            },
-          },
-        ]);
-      })
-    );
-
-    const mockRootElement = document.createElement('div');
-    mockRootElement.id = 'root';
-    document.body.appendChild(mockRootElement);
-
-    const history = createMemoryHistory({ initialEntries: ['/users'] });
-    const testRouter = createRouter({
-      ...router.options,
-      history,
-      routeTree: router.routeTree,
-    });
-
-    await act(async () => {
-      render(<RouterProvider router={testRouter} />, { container: mockRootElement });
-    });
+    const { history, mockRootElement } = await setup('/users');
 
     await waitFor(
       () => {

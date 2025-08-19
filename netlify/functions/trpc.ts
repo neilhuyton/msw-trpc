@@ -1,11 +1,22 @@
-// netlify/functions/trpc.ts
 import { fetchRequestHandler } from '@trpc/server/adapters/fetch';
 import type { HandlerEvent, HandlerResponse } from '@netlify/functions';
 import { appRouter } from '../../server/trpc';
 import { PrismaClient } from '@prisma/client';
 
-// Create a single PrismaClient instance
-const prisma = new PrismaClient();
+// Create a single PrismaClient instance with connection pooling optimized
+const prisma = new PrismaClient({
+  datasources: {
+    db: {
+      url: process.env.DATABASE_URL,
+    },
+  },
+  log: ['error'], // Log errors only to reduce noise
+});
+
+// Handle Prisma client disconnection on process exit
+process.on('SIGTERM', async () => {
+  await prisma.$disconnect();
+});
 
 export const handler = async (event: HandlerEvent): Promise<HandlerResponse> => {
   const queryString = event.queryStringParameters
@@ -19,7 +30,7 @@ export const handler = async (event: HandlerEvent): Promise<HandlerResponse> => 
   ) as Record<string, string>;
 
   const corsHeaders = {
-    'Access-Control-Allow-Origin': process.env.APP_URL || 'http://localhost:5173', // Use environment variable for production
+    'Access-Control-Allow-Origin': process.env.APP_URL || 'http://localhost:5173',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
   };
@@ -60,5 +71,8 @@ export const handler = async (event: HandlerEvent): Promise<HandlerResponse> => 
       headers: { 'content-type': 'application/json', ...corsHeaders },
       body: JSON.stringify({ error: 'Internal server error' }),
     };
+  } finally {
+    // Ensure Prisma connection is reused, not closed
+    // No explicit disconnect needed in Netlify functions due to connection pooling
   }
 };
