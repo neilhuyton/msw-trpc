@@ -1,13 +1,13 @@
 // __tests__/main.test.tsx
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
-import { render, screen, act, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
 import { createMemoryHistory } from '@tanstack/history';
 import { router } from '../src/router';
 import { server } from '../__mocks__/server';
 import '@testing-library/jest-dom';
-import { vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
+import { act } from 'react-dom/test-utils';
 import { useAuthStore } from '../src/store/authStore';
 
 describe('main.tsx', () => {
@@ -18,8 +18,8 @@ describe('main.tsx', () => {
 
   afterEach(() => {
     server.resetHandlers();
-    vi.clearAllMocks();
     useAuthStore.setState({ isLoggedIn: false });
+    vi.clearAllMocks();
   });
 
   afterAll(() => {
@@ -66,7 +66,6 @@ describe('main.tsx', () => {
   });
 
   it('navigates to users route and displays user list when logged in', async () => {
-    useAuthStore.setState({ isLoggedIn: true });
     server.use(
       http.get('http://localhost:8888/.netlify/functions/trpc/getUsers', () => {
         return HttpResponse.json([
@@ -82,6 +81,10 @@ describe('main.tsx', () => {
       })
     );
 
+    await act(async () => {
+      useAuthStore.setState({ isLoggedIn: true });
+    });
+
     const mockRootElement = document.createElement('div');
     mockRootElement.id = 'root';
     document.body.appendChild(mockRootElement);
@@ -95,7 +98,7 @@ describe('main.tsx', () => {
     });
 
     await act(async () => {
-      fireEvent.click(screen.getByText('Users'));
+      await fireEvent.click(screen.getByText('Users'));
     });
 
     await waitFor(

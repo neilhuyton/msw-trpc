@@ -7,18 +7,20 @@ import { router } from '../src/router';
 import { server } from '../__mocks__/server';
 import '@testing-library/jest-dom';
 import { http, HttpResponse } from 'msw';
-import { act } from '@testing-library/react';
+import { act } from 'react-dom/test-utils';
 import { useAuthStore } from '../src/store/authStore';
 
 describe('Home Component with Router', () => {
-  const setup = (initialPath: string) => {
+  const setup = async (initialPath: string) => {
     const history = createMemoryHistory({ initialEntries: [initialPath] });
     const testRouter = createRouter({
       ...router.options,
       history,
       routeTree: router.routeTree,
     });
-    render(<RouterProvider router={testRouter} />);
+    await act(async () => {
+      render(<RouterProvider router={testRouter} />);
+    });
     return { history, testRouter };
   };
 
@@ -54,9 +56,7 @@ describe('Home Component with Router', () => {
       })
     );
 
-    await act(async () => {
-      setup('/');
-    });
+    await setup('/');
 
     await waitFor(
       () => {
@@ -87,16 +87,14 @@ describe('Home Component with Router', () => {
       })
     );
 
-    await act(async () => {
-      setup('/');
-    });
+    await setup('/');
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Sign up' })).toBeInTheDocument();
     });
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Sign up' }));
+      await fireEvent.click(screen.getByRole('button', { name: 'Sign up' }));
     });
 
     await waitFor(
@@ -155,16 +153,14 @@ describe('Home Component with Router', () => {
       })
     );
 
-    await act(async () => {
-      setup('/');
-    });
+    await setup('/');
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Sign up' })).toBeInTheDocument();
     });
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Sign up' }));
+      await fireEvent.click(screen.getByRole('button', { name: 'Sign up' }));
     });
 
     await waitFor(() => {
@@ -172,13 +168,13 @@ describe('Home Component with Router', () => {
     });
 
     await act(async () => {
-      fireEvent.change(screen.getByPlaceholderText('Enter your email'), {
+      await fireEvent.change(screen.getByPlaceholderText('Enter your email'), {
         target: { value: 'newuser@example.com' },
       });
-      fireEvent.change(screen.getByPlaceholderText('Enter your password'), {
+      await fireEvent.change(screen.getByPlaceholderText('Enter your password'), {
         target: { value: 'password123' },
       });
-      fireEvent.click(screen.getByRole('button', { name: 'Register' }));
+      await fireEvent.click(screen.getByRole('button', { name: 'Register' }));
     });
 
     await waitFor(
@@ -228,33 +224,31 @@ describe('Home Component with Router', () => {
             {
               id,
               error: {
-                message: 'Procedure not found',
-                code: -32601,
-                data: { code: 'NOT_FOUND', httpStatus: 404, path: params[0] },
+                message: 'Invalid email or password',
+                code: -32001,
+                data: { code: 'UNAUTHORIZED', httpStatus: 401, path: 'login' },
               },
             },
           ],
-          { status: 404 }
+          { status: 401 }
         );
       })
     );
 
-    await act(async () => {
-      setup('/');
-    });
+    await setup('/');
 
     await waitFor(() => {
       expect(screen.getByPlaceholderText('Enter your email for login')).toBeInTheDocument();
     });
 
     await act(async () => {
-      fireEvent.change(screen.getByPlaceholderText('Enter your email for login'), {
+      await fireEvent.change(screen.getByPlaceholderText('Enter your email for login'), {
         target: { value: 'testuser@example.com' },
       });
-      fireEvent.change(screen.getByPlaceholderText('Enter your password for login'), {
+      await fireEvent.change(screen.getByPlaceholderText('Enter your password for login'), {
         target: { value: 'password123' },
       });
-      fireEvent.click(screen.getByRole('button', { name: 'Login' }));
+      await fireEvent.click(screen.getByRole('button', { name: 'Login' }));
     });
 
     await waitFor(
@@ -317,22 +311,20 @@ describe('Home Component with Router', () => {
       })
     );
 
-    await act(async () => {
-      setup('/');
-    });
+    await setup('/');
 
     await waitFor(() => {
       expect(screen.getByPlaceholderText('Enter your email for login')).toBeInTheDocument();
     });
 
     await act(async () => {
-      fireEvent.change(screen.getByPlaceholderText('Enter your email for login'), {
+      await fireEvent.change(screen.getByPlaceholderText('Enter your email for login'), {
         target: { value: 'wronguser@example.com' },
       });
-      fireEvent.change(screen.getByPlaceholderText('Enter your password for login'), {
+      await fireEvent.change(screen.getByPlaceholderText('Enter your password for login'), {
         target: { value: 'wrongpassword' },
       });
-      fireEvent.click(screen.getByRole('button', { name: 'Login' }));
+      await fireEvent.click(screen.getByRole('button', { name: 'Login' }));
     });
 
     await waitFor(
@@ -359,7 +351,7 @@ describe('Home Component with Router', () => {
       })
     );
 
-    const { history } = await act(async () => setup('/users'));
+    const { history } = await setup('/users');
 
     await waitFor(
       () => {
@@ -371,7 +363,6 @@ describe('Home Component with Router', () => {
   });
 
   it('displays user list when logged in', async () => {
-    useAuthStore.setState({ isLoggedIn: true });
     server.use(
       http.get('http://localhost:8888/.netlify/functions/trpc/getUsers', () => {
         return HttpResponse.json([
@@ -388,8 +379,10 @@ describe('Home Component with Router', () => {
     );
 
     await act(async () => {
-      setup('/');
+      useAuthStore.setState({ isLoggedIn: true });
     });
+
+    await setup('/');
 
     await waitFor(
       () => {

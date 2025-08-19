@@ -4,36 +4,34 @@ import type { HandlerEvent, HandlerResponse } from '@netlify/functions';
 import { appRouter } from '../../server/trpc';
 import { PrismaClient } from '@prisma/client';
 
-export const handler = async (event: HandlerEvent): Promise<HandlerResponse> => {
-  let prisma: PrismaClient;
-  try {
-    prisma = new PrismaClient();
-    await prisma.$connect(); // Explicitly test connection
-  } catch (error) {
-    console.error('Prisma connection error:', error);
-    return {
-      statusCode: 500,
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ error: 'Failed to connect to database' }),
-    };
-  }
+// Create a single PrismaClient instance
+const prisma = new PrismaClient();
 
+export const handler = async (event: HandlerEvent): Promise<HandlerResponse> => {
   const queryString = event.queryStringParameters
     ? new URLSearchParams(event.queryStringParameters as Record<string, string>).toString()
     : '';
   const path = event.path.replace('/.netlify/functions/trpc', '/trpc');
-  const url = `https://${event.headers.host || 'localhost:9999'}${path}${queryString ? `?${queryString}` : ''}`;
+  const url = `https://${event.headers.host || 'localhost:8888'}${path}${queryString ? `?${queryString}` : ''}`;
 
   const headers = Object.fromEntries(
     Object.entries(event.headers || {}).filter(([, value]) => value !== undefined)
   ) as Record<string, string>;
 
-  // Define corsHeaders outside the try-catch block
   const corsHeaders = {
-    'Access-Control-Allow-Origin': '*', // Replace '*' with 'https://msw-trpc.netlify.app' in production
+    'Access-Control-Allow-Origin': process.env.APP_URL || 'http://localhost:5173', // Use environment variable for production
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type',
   };
+
+  // Handle CORS preflight requests
+  if (event.httpMethod === 'OPTIONS') {
+    return {
+      statusCode: 204,
+      headers: corsHeaders,
+      body: '',
+    };
+  }
 
   try {
     const response = await fetchRequestHandler({
@@ -62,7 +60,5 @@ export const handler = async (event: HandlerEvent): Promise<HandlerResponse> => 
       headers: { 'content-type': 'application/json', ...corsHeaders },
       body: JSON.stringify({ error: 'Internal server error' }),
     };
-  } finally {
-    await prisma.$disconnect();
   }
 };
