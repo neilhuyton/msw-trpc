@@ -1,16 +1,18 @@
 // src/components/LoginForm.tsx
-
 import { useState } from 'react';
 import { trpc } from '../trpc';
+import { useAuthStore } from '../store/authStore';
 
-function LoginForm() {
+function LoginForm({ onSwitchToRegister }: { onSwitchToRegister: () => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const { login } = useAuthStore();
 
   const loginMutation = trpc.login.useMutation({
     onSuccess: () => {
       setEmail('');
       setPassword('');
+      login(); // Update Zustand store
     },
     onError: (error) => {
       console.error('Login error:', error);
@@ -46,6 +48,12 @@ function LoginForm() {
       </form>
       {loginMutation.isSuccess && <p>Login successful!</p>}
       {loginMutation.isError && <p>Login failed: {loginMutation.error.message}</p>}
+      <p>
+        Don't have an account?{' '}
+        <button type="button" onClick={onSwitchToRegister}>
+          Sign up
+        </button>
+      </p>
     </div>
   );
 }

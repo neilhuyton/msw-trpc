@@ -1,5 +1,4 @@
 // __tests__/LoginForm.test.tsx
-
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -9,9 +8,10 @@ import LoginForm from '../src/components/LoginForm';
 import { server } from '../__mocks__/server';
 import '@testing-library/jest-dom';
 import { http, HttpResponse } from 'msw';
+import { useAuthStore } from '../src/store/authStore';
 
 describe('LoginForm Component', () => {
-  const setup = () => {
+  const setup = (onSwitchToRegister = vi.fn()) => {
     const queryClient = new QueryClient({
       defaultOptions: {
         queries: { retry: false },
@@ -21,7 +21,7 @@ describe('LoginForm Component', () => {
     const trpcClient = trpc.createClient({
       links: [
         httpBatchLink({
-        url: 'http://localhost:8888/.netlify/functions/trpc', // Fixed URL
+          url: 'http://localhost:8888/.netlify/functions/trpc',
           fetch: async (url, options) => {
             console.log('tRPC fetching:', { url: url.toString(), options });
             return fetch(url, { ...options, signal: null });
@@ -33,12 +33,12 @@ describe('LoginForm Component', () => {
     render(
       <trpc.Provider client={trpcClient} queryClient={queryClient}>
         <QueryClientProvider client={queryClient}>
-          <LoginForm />
+          <LoginForm onSwitchToRegister={onSwitchToRegister} />
         </QueryClientProvider>
       </trpc.Provider>
     );
 
-    return { queryClient };
+    return { queryClient, onSwitchToRegister };
   };
 
   beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
@@ -50,11 +50,12 @@ describe('LoginForm Component', () => {
     expect(screen.getByPlaceholderText('Enter your email for login')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Enter your password for login')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Login' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign up' })).toBeInTheDocument();
   });
 
-  it('handles successful login and displays success message', async () => {
+  it('handles successful login and updates auth state', async () => {
     server.use(
-      http.post('http://localhost/.netlify/functions/trpc/:procedure', async ({ request, params }) => {
+      http.post('http://localhost:8888/.netlify/functions/trpc/:procedure', async ({ request, params }) => {
         const body = (await request.json()) as { [key: string]: { id?: number; email: string; password: string } };
         console.log('MSW intercepted:', { method: request.method, url: request.url, body, params });
         const input = body['0'];
@@ -79,7 +80,7 @@ describe('LoginForm Component', () => {
               id,
               error: {
                 message: 'Procedure not found',
-                code: -32601, // JSON-RPC method not found
+                code: -32601,
                 data: { code: 'NOT_FOUND', httpStatus: 404, path: 'login' },
               },
             },
@@ -101,6 +102,7 @@ describe('LoginForm Component', () => {
     await waitFor(
       () => {
         expect(screen.getByText('Login successful!')).toBeInTheDocument();
+        expect(useAuthStore.getState().isLoggedIn).toBe(true);
       },
       { timeout: 2000 }
     );
@@ -108,7 +110,7 @@ describe('LoginForm Component', () => {
 
   it('displays error message on invalid login credentials', async () => {
     server.use(
-      http.post('http://localhost/.netlify/functions/trpc/:procedure', async ({ request, params }) => {
+      http.post('http://localhost:8888/.netlify/functions/trpc/:procedure', async ({ request, params }) => {
         const body = (await request.json()) as { [key: string]: { id?: number; email: string; password: string } };
         console.log('MSW intercepted:', { method: request.method, url: request.url, body, params });
         const input = body['0'];
@@ -120,12 +122,8 @@ describe('LoginForm Component', () => {
                 id,
                 error: {
                   message: 'Invalid email or password',
-                  code: -32001, // JSON-RPC server error
-                  data: {
-                    code: 'UNAUTHORIZED',
-                    httpStatus: 401,
-                    path: 'login',
-                  },
+                  code: -32001,
+                  data: { code: 'UNAUTHORIZED', httpStatus: 401, path: 'login' },
                 },
               },
             ],
@@ -138,7 +136,7 @@ describe('LoginForm Component', () => {
               id,
               error: {
                 message: 'Procedure not found',
-                code: -32601, // JSON-RPC method not found
+                code: -32601,
                 data: { code: 'NOT_FOUND', httpStatus: 404, path: 'login' },
               },
             },
@@ -163,5 +161,11 @@ describe('LoginForm Component', () => {
       },
       { timeout: 2000 }
     );
+  });
+
+  it('switches to register form when sign up button is clicked', () => {
+    const { onSwitchToRegister } = setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Sign up' }));
+    expect(onSwitchToRegister).toHaveBeenCalled();
   });
 });

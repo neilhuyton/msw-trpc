@@ -1,13 +1,14 @@
 // __tests__/main.test.tsx
-
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
 import { render, screen, act, waitFor, fireEvent } from '@testing-library/react';
-import { RouterProvider } from '@tanstack/react-router';
+import { RouterProvider, createRouter } from '@tanstack/react-router';
+import { createMemoryHistory } from '@tanstack/history';
 import { router } from '../src/router';
 import { server } from '../__mocks__/server';
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
 import { http, HttpResponse } from 'msw';
+import { useAuthStore } from '../src/store/authStore';
 
 describe('main.tsx', () => {
   beforeAll(() => {
@@ -18,6 +19,7 @@ describe('main.tsx', () => {
   afterEach(() => {
     server.resetHandlers();
     vi.clearAllMocks();
+    useAuthStore.setState({ isLoggedIn: false });
   });
 
   afterAll(() => {
@@ -25,34 +27,7 @@ describe('main.tsx', () => {
     server.close();
   });
 
-  it('renders login and register forms on home route', async () => {
-    const mockRootElement = document.createElement('div');
-    mockRootElement.id = 'root';
-    document.body.appendChild(mockRootElement);
-
-    await act(async () => {
-      render(<RouterProvider router={router} />, { container: mockRootElement });
-    });
-
-    await waitFor(
-      () => {
-        expect(screen.getByPlaceholderText('Enter your email')).toBeInTheDocument();
-        expect(screen.getByPlaceholderText('Enter your password')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Register' })).toBeInTheDocument();
-        expect(screen.getByPlaceholderText('Enter your email for login')).toBeInTheDocument();
-        expect(screen.getByPlaceholderText('Enter your password for login')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Login' })).toBeInTheDocument();
-        expect(screen.getByText('Home')).toBeInTheDocument();
-        expect(screen.getByText('Hello')).toBeInTheDocument();
-        expect(screen.getByText('Users')).toBeInTheDocument();
-      },
-      { timeout: 2000 }
-    );
-
-    document.body.removeChild(mockRootElement);
-  });
-
-  it('navigates to users route and displays user list', async () => {
+  it('renders login form by default on home route', async () => {
     server.use(
       http.get('http://localhost:8888/.netlify/functions/trpc/getUsers', () => {
         return HttpResponse.json([
@@ -76,6 +51,49 @@ describe('main.tsx', () => {
       render(<RouterProvider router={router} />, { container: mockRootElement });
     });
 
+    await waitFor(
+      () => {
+        expect(screen.getByPlaceholderText('Enter your email for login')).toBeInTheDocument();
+        expect(screen.getByPlaceholderText('Enter your password for login')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Login' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Sign up' })).toBeInTheDocument();
+        expect(screen.getByText('Home')).toBeInTheDocument();
+      },
+      { timeout: 2000 }
+    );
+
+    document.body.removeChild(mockRootElement);
+  });
+
+  it('navigates to users route and displays user list when logged in', async () => {
+    useAuthStore.setState({ isLoggedIn: true });
+    server.use(
+      http.get('http://localhost:8888/.netlify/functions/trpc/getUsers', () => {
+        return HttpResponse.json([
+          {
+            result: {
+              data: [
+                { id: '1', email: 'user1@example.com' },
+                { id: '2', email: 'user2@example.com' },
+              ],
+            },
+          },
+        ]);
+      })
+    );
+
+    const mockRootElement = document.createElement('div');
+    mockRootElement.id = 'root';
+    document.body.appendChild(mockRootElement);
+
+    await act(async () => {
+      render(<RouterProvider router={router} />, { container: mockRootElement });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('Users')).toBeInTheDocument();
+    });
+
     await act(async () => {
       fireEvent.click(screen.getByText('Users'));
     });
@@ -85,6 +103,48 @@ describe('main.tsx', () => {
         expect(screen.getByText('User List')).toBeInTheDocument();
         expect(screen.getByText('user1@example.com')).toBeInTheDocument();
         expect(screen.getByText('user2@example.com')).toBeInTheDocument();
+      },
+      { timeout: 2000 }
+    );
+
+    document.body.removeChild(mockRootElement);
+  });
+
+  it('redirects to home when accessing users route while not logged in', async () => {
+    server.use(
+      http.get('http://localhost:8888/.netlify/functions/trpc/getUsers', () => {
+        return HttpResponse.json([
+          {
+            result: {
+              data: [
+                { id: '1', email: 'user1@example.com' },
+                { id: '2', email: 'user2@example.com' },
+              ],
+            },
+          },
+        ]);
+      })
+    );
+
+    const mockRootElement = document.createElement('div');
+    mockRootElement.id = 'root';
+    document.body.appendChild(mockRootElement);
+
+    const history = createMemoryHistory({ initialEntries: ['/users'] });
+    const testRouter = createRouter({
+      ...router.options,
+      history,
+      routeTree: router.routeTree,
+    });
+
+    await act(async () => {
+      render(<RouterProvider router={testRouter} />, { container: mockRootElement });
+    });
+
+    await waitFor(
+      () => {
+        expect(history.location.pathname).toBe('/');
+        expect(screen.getByPlaceholderText('Enter your email for login')).toBeInTheDocument();
       },
       { timeout: 2000 }
     );

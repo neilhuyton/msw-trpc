@@ -1,12 +1,12 @@
 // src/router.tsx
-
-import { createRouter, createRootRoute, createRoute } from '@tanstack/react-router';
+import { createRouter, createRootRoute, createRoute, redirect, Outlet } from '@tanstack/react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { httpBatchLink } from '@trpc/client';
 import { trpc } from './trpc';
 import Home from './components/Home';
 import Hello from './components/Hello';
 import UserList from './components/UserList';
+import { useAuthStore } from './store/authStore';
 
 // Create tRPC client
 const queryClient = new QueryClient({
@@ -28,42 +28,44 @@ const trpcClient = trpc.createClient({
 });
 
 // Define routes
-const rootRoute = createRootRoute({});
+const rootRoute = createRootRoute({
+  component: () => (
+    <trpc.Provider client={trpcClient} queryClient={queryClient}>
+      <QueryClientProvider client={queryClient}>
+        <Outlet /> {/* Use Outlet component directly */}
+      </QueryClientProvider>
+    </trpc.Provider>
+  ),
+});
 
 const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
-  component: () => (
-    <trpc.Provider client={trpcClient} queryClient={queryClient}>
-      <QueryClientProvider client={queryClient}>
-        <Home />
-      </QueryClientProvider>
-    </trpc.Provider>
-  ),
+  component: Home,
 });
 
 const helloRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'hello',
-  component: () => (
-    <trpc.Provider client={trpcClient} queryClient={queryClient}>
-      <QueryClientProvider client={queryClient}>
-        <Hello />
-      </QueryClientProvider>
-    </trpc.Provider>
-  ),
+  beforeLoad: () => {
+    const { isLoggedIn } = useAuthStore.getState();
+    if (!isLoggedIn) {
+      throw redirect({ to: '/' });
+    }
+  },
+  component: Hello,
 });
 
 const usersRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'users',
-  component: () => (
-    <trpc.Provider client={trpcClient} queryClient={queryClient}>
-      <QueryClientProvider client={queryClient}>
-        <UserList />
-      </QueryClientProvider>
-    </trpc.Provider>
-  ),
+  beforeLoad: () => {
+    const { isLoggedIn } = useAuthStore.getState();
+    if (!isLoggedIn) {
+      throw redirect({ to: '/' });
+    }
+  },
+  component: UserList,
 });
 
 // Create route tree

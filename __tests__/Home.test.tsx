@@ -1,59 +1,110 @@
-// __tests__/App.test.tsx
-
+// __tests__/Home.test.tsx
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
-import { RouterProvider } from '@tanstack/react-router';
+import { RouterProvider, createRouter } from '@tanstack/react-router';
 import { createMemoryHistory } from '@tanstack/history';
 import { router } from '../src/router';
 import { server } from '../__mocks__/server';
 import '@testing-library/jest-dom';
 import { http, HttpResponse } from 'msw';
-import { act } from 'react';
+import { act } from '@testing-library/react';
+import { useAuthStore } from '../src/store/authStore';
 
-describe('App Component with Router', () => {
+describe('Home Component with Router', () => {
   const setup = (initialPath: string) => {
     const history = createMemoryHistory({ initialEntries: [initialPath] });
-    render(<RouterProvider router={router} history={history} />);
-    return { history };
+    const testRouter = createRouter({
+      ...router.options,
+      history,
+      routeTree: router.routeTree,
+    });
+    render(<RouterProvider router={testRouter} />);
+    return { history, testRouter };
   };
 
   beforeAll(() => {
     vi.spyOn(window, 'alert').mockImplementation(() => {});
-    server.listen({ onUnhandledRequest: 'warn' }); // Changed to 'warn' for debugging
+    server.listen({ onUnhandledRequest: 'warn' });
   });
-  afterEach(() => server.resetHandlers());
+
+  afterEach(() => {
+    server.resetHandlers();
+    useAuthStore.setState({ isLoggedIn: false });
+    vi.clearAllMocks();
+  });
+
   afterAll(() => {
     vi.restoreAllMocks();
     server.close();
   });
 
-  it('renders login and register forms on home route', async () => {
-    setup('/');
+  it('renders login form by default on home route', async () => {
+    server.use(
+      http.get('http://localhost:8888/.netlify/functions/trpc/getUsers', () => {
+        return HttpResponse.json([
+          {
+            result: {
+              data: [
+                { id: '1', email: 'user1@example.com' },
+                { id: '2', email: 'user2@example.com' },
+              ],
+            },
+          },
+        ]);
+      })
+    );
+
+    await act(async () => {
+      setup('/');
+    });
+
     await waitFor(
       () => {
-        expect(screen.getByPlaceholderText('Enter your email')).toBeInTheDocument();
-        expect(screen.getByPlaceholderText('Enter your password')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Register' })).toBeInTheDocument();
         expect(screen.getByPlaceholderText('Enter your email for login')).toBeInTheDocument();
         expect(screen.getByPlaceholderText('Enter your password for login')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Login' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Sign up' })).toBeInTheDocument();
         expect(screen.getByText('Home')).toBeInTheDocument();
-        expect(screen.getByText('Hello')).toBeInTheDocument();
+        expect(screen.queryByPlaceholderText('Enter your email')).not.toBeInTheDocument();
       },
       { timeout: 2000 }
     );
   });
 
-  it('navigates to hello route and displays hello message', async () => {
-    setup('/');
+  it('switches to register form when sign up is clicked', async () => {
+    server.use(
+      http.get('http://localhost:8888/.netlify/functions/trpc/getUsers', () => {
+        return HttpResponse.json([
+          {
+            result: {
+              data: [
+                { id: '1', email: 'user1@example.com' },
+                { id: '2', email: 'user2@example.com' },
+              ],
+            },
+          },
+        ]);
+      })
+    );
+
     await act(async () => {
-      fireEvent.click(screen.getByText('Hello'));
+      setup('/');
     });
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Sign up' })).toBeInTheDocument();
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Sign up' }));
+    });
+
     await waitFor(
       () => {
-        expect(screen.getByText('hello')).toBeInTheDocument();
-        expect(screen.queryByPlaceholderText('Enter your email')).not.toBeInTheDocument();
-        expect(screen.queryByPlaceholderText('Enter your email for login')).not.toBeInTheDocument();
+        expect(screen.getByPlaceholderText('Enter your email')).toBeInTheDocument();
+        expect(screen.getByPlaceholderText('Enter your password')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Register' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Log in' })).toBeInTheDocument();
       },
       { timeout: 2000 }
     );
@@ -61,6 +112,18 @@ describe('App Component with Router', () => {
 
   it('handles user registration on home route', async () => {
     server.use(
+      http.get('http://localhost:8888/.netlify/functions/trpc/getUsers', () => {
+        return HttpResponse.json([
+          {
+            result: {
+              data: [
+                { id: '1', email: 'user1@example.com' },
+                { id: '2', email: 'user2@example.com' },
+              ],
+            },
+          },
+        ]);
+      }),
       http.post('http://localhost:8888/.netlify/functions/trpc/*', async ({ request, params }) => {
         const body = (await request.json()) as { [key: string]: { id?: number; email: string; password: string } };
         console.log('MSW intercepted:', { method: request.method, url: request.url, body, params });
@@ -92,14 +155,22 @@ describe('App Component with Router', () => {
       })
     );
 
-    const { history } = setup('/');
-    await waitFor(
-      () => {
-        expect(history.location.pathname).toBe('/'); // Verify we're on the home route
-        expect(screen.getByPlaceholderText('Enter your email')).toBeInTheDocument();
-      },
-      { timeout: 2000 }
-    );
+    await act(async () => {
+      setup('/');
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Sign up' })).toBeInTheDocument();
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Sign up' }));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByPlaceholderText('Enter your email')).toBeInTheDocument();
+    });
+
     await act(async () => {
       fireEvent.change(screen.getByPlaceholderText('Enter your email'), {
         target: { value: 'newuser@example.com' },
@@ -109,9 +180,9 @@ describe('App Component with Router', () => {
       });
       fireEvent.click(screen.getByRole('button', { name: 'Register' }));
     });
+
     await waitFor(
       () => {
-        expect(history.location.pathname).toBe('/'); // Verify we stay on the home route
         expect(screen.getByText('Registration successful!')).toBeInTheDocument();
         expect(window.alert).toHaveBeenCalledWith('Registration successful!');
       },
@@ -121,6 +192,18 @@ describe('App Component with Router', () => {
 
   it('handles successful login on home route', async () => {
     server.use(
+      http.get('http://localhost:8888/.netlify/functions/trpc/getUsers', () => {
+        return HttpResponse.json([
+          {
+            result: {
+              data: [
+                { id: '1', email: 'user1@example.com' },
+                { id: '2', email: 'user2@example.com' },
+              ],
+            },
+          },
+        ]);
+      }),
       http.post('http://localhost:8888/.netlify/functions/trpc/*', async ({ request, params }) => {
         const body = (await request.json()) as { [key: string]: { id?: number; email: string; password: string } };
         console.log('MSW intercepted:', { method: request.method, url: request.url, body, params });
@@ -156,10 +239,14 @@ describe('App Component with Router', () => {
       })
     );
 
-    setup('/');
+    await act(async () => {
+      setup('/');
+    });
+
     await waitFor(() => {
       expect(screen.getByPlaceholderText('Enter your email for login')).toBeInTheDocument();
     });
+
     await act(async () => {
       fireEvent.change(screen.getByPlaceholderText('Enter your email for login'), {
         target: { value: 'testuser@example.com' },
@@ -169,9 +256,12 @@ describe('App Component with Router', () => {
       });
       fireEvent.click(screen.getByRole('button', { name: 'Login' }));
     });
+
     await waitFor(
       () => {
         expect(screen.getByText('Login successful!')).toBeInTheDocument();
+        expect(useAuthStore.getState().isLoggedIn).toBe(true);
+        expect(screen.getByRole('button', { name: 'Logout' })).toBeInTheDocument();
       },
       { timeout: 2000 }
     );
@@ -179,6 +269,18 @@ describe('App Component with Router', () => {
 
   it('handles invalid login credentials on home route', async () => {
     server.use(
+      http.get('http://localhost:8888/.netlify/functions/trpc/getUsers', () => {
+        return HttpResponse.json([
+          {
+            result: {
+              data: [
+                { id: '1', email: 'user1@example.com' },
+                { id: '2', email: 'user2@example.com' },
+              ],
+            },
+          },
+        ]);
+      }),
       http.post('http://localhost:8888/.netlify/functions/trpc/*', async ({ request, params }) => {
         const body = (await request.json()) as { [key: string]: { id?: number; email: string; password: string } };
         console.log('MSW intercepted:', { method: request.method, url: request.url, body, params });
@@ -215,10 +317,14 @@ describe('App Component with Router', () => {
       })
     );
 
-    setup('/');
+    await act(async () => {
+      setup('/');
+    });
+
     await waitFor(() => {
       expect(screen.getByPlaceholderText('Enter your email for login')).toBeInTheDocument();
     });
+
     await act(async () => {
       fireEvent.change(screen.getByPlaceholderText('Enter your email for login'), {
         target: { value: 'wronguser@example.com' },
@@ -228,9 +334,69 @@ describe('App Component with Router', () => {
       });
       fireEvent.click(screen.getByRole('button', { name: 'Login' }));
     });
+
     await waitFor(
       () => {
         expect(screen.getByText(/Login failed:.*Invalid email or password/i)).toBeInTheDocument();
+      },
+      { timeout: 2000 }
+    );
+  });
+
+  it('redirects to home when accessing protected route while not logged in', async () => {
+    server.use(
+      http.get('http://localhost:8888/.netlify/functions/trpc/getUsers', () => {
+        return HttpResponse.json([
+          {
+            result: {
+              data: [
+                { id: '1', email: 'user1@example.com' },
+                { id: '2', email: 'user2@example.com' },
+              ],
+            },
+          },
+        ]);
+      })
+    );
+
+    const { history } = await act(async () => setup('/users'));
+
+    await waitFor(
+      () => {
+        expect(history.location.pathname).toBe('/');
+        expect(screen.getByPlaceholderText('Enter your email for login')).toBeInTheDocument();
+      },
+      { timeout: 2000 }
+    );
+  });
+
+  it('displays user list when logged in', async () => {
+    useAuthStore.setState({ isLoggedIn: true });
+    server.use(
+      http.get('http://localhost:8888/.netlify/functions/trpc/getUsers', () => {
+        return HttpResponse.json([
+          {
+            result: {
+              data: [
+                { id: '1', email: 'user1@example.com' },
+                { id: '2', email: 'user2@example.com' },
+              ],
+            },
+          },
+        ]);
+      })
+    );
+
+    await act(async () => {
+      setup('/');
+    });
+
+    await waitFor(
+      () => {
+        expect(screen.getByText('User List')).toBeInTheDocument();
+        expect(screen.getByText('user1@example.com')).toBeInTheDocument();
+        expect(screen.getByText('user2@example.com')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Logout' })).toBeInTheDocument();
       },
       { timeout: 2000 }
     );
