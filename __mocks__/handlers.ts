@@ -3,7 +3,7 @@
 import { http, HttpResponse } from 'msw';
 
 export const handlers = [
-  http.get('http://localhost/.netlify/functions/trpc/getUsers', ({ request }) => {
+  http.get('http://localhost:8888/.netlify/functions/trpc/getUsers', ({ request }) => {
     const url = new URL(request.url);
     console.log('MSW intercepted:', {
       url: request.url,
@@ -43,7 +43,7 @@ export const handlers = [
     console.log('MSW responding with:', response);
     return HttpResponse.json(response, { status: 200 });
   }),
-  http.post('http://localhost/.netlify/functions/trpc/:procedure', async ({ request, params }) => {
+  http.post('http://localhost:8888/.netlify/functions/trpc/*', async ({ request, params }) => {
     const body = (await request.json()) as { [key: string]: { id?: number; email: string; password: string } };
     console.log('MSW intercepted:', {
       method: request.method,
@@ -52,7 +52,7 @@ export const handlers = [
       params,
     });
 
-    const procedure = params.procedure;
+    const procedure = params[0]; // Capture the procedure from the wildcard path
     const input = body['0'];
     const id = input?.id ?? 0;
 
@@ -64,7 +64,7 @@ export const handlers = [
               id,
               error: {
                 message: 'Invalid email address',
-                code: -32001, // JSON-RPC server error
+                code: -32001,
                 data: { code: 'BAD_REQUEST', httpStatus: 400, path: 'register' },
               },
             },
@@ -79,7 +79,7 @@ export const handlers = [
               id,
               error: {
                 message: 'Password must be at least 8 characters',
-                code: -32001, // JSON-RPC server error
+                code: -32001,
                 data: { code: 'BAD_REQUEST', httpStatus: 400, path: 'register' },
               },
             },
@@ -120,7 +120,7 @@ export const handlers = [
             id,
             error: {
               message: 'Invalid email or password',
-              code: -32001, // JSON-RPC server error
+              code: -32001,
               data: { code: 'UNAUTHORIZED', httpStatus: 401, path: 'login' },
             },
           },
@@ -135,7 +135,7 @@ export const handlers = [
           id,
           error: {
             message: 'Procedure not found',
-            code: -32601, // JSON-RPC method not found
+            code: -32601,
             data: { code: 'NOT_FOUND', httpStatus: 404, path: procedure },
           },
         },

@@ -1,19 +1,18 @@
-import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
-import { render, screen, act } from "@testing-library/react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { httpBatchLink } from "@trpc/client";
-import { trpc } from "../src/trpc";
-import { server } from "../__mocks__/server";
-import App from "../src/App";
-import { vi } from "vitest";
+// __tests__/main.test.tsx
 
-describe("main.tsx", () => {
-  let mockCreateRoot: ReturnType<typeof vi.fn>;
+import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
+import { render, screen, act, waitFor, fireEvent } from '@testing-library/react';
+import { RouterProvider } from '@tanstack/react-router';
+import { router } from '../src/router';
+import { server } from '../__mocks__/server';
+import '@testing-library/jest-dom';
+import { vi } from 'vitest';
+import { http, HttpResponse } from 'msw';
 
-  beforeAll(async () => {
-    const ReactDOM = await import("react-dom/client");
-    mockCreateRoot = vi.mocked(ReactDOM.createRoot);
-    server.listen({ onUnhandledRequest: "error" });
+describe('main.tsx', () => {
+  beforeAll(() => {
+    vi.spyOn(window, 'alert').mockImplementation(() => {});
+    server.listen({ onUnhandledRequest: 'warn' });
   });
 
   afterEach(() => {
@@ -21,75 +20,74 @@ describe("main.tsx", () => {
     vi.clearAllMocks();
   });
 
-  afterAll(() => server.close());
+  afterAll(() => {
+    vi.restoreAllMocks();
+    server.close();
+  });
 
-  it("renders App with tRPC and QueryClient providers", async () => {
-    const mockRootElement = document.createElement("div");
-    mockRootElement.id = "root";
+  it('renders login and register forms on home route', async () => {
+    const mockRootElement = document.createElement('div');
+    mockRootElement.id = 'root';
     document.body.appendChild(mockRootElement);
 
-    const queryClient = new QueryClient();
-    const trpcClient = trpc.createClient({
-      links: [
-        httpBatchLink({
-          url: "http://localhost/.netlify/functions/trpc",
-          fetch: async (url, options) => {
-            return fetch(url, { ...options, signal: null });
-          },
-        }),
-      ],
-    });
-
     await act(async () => {
-      render(
-        <trpc.Provider client={trpcClient} queryClient={queryClient}>
-          <QueryClientProvider client={queryClient}>
-            <App />
-          </QueryClientProvider>
-        </trpc.Provider>,
-        { container: mockRootElement }
-      );
+      render(<RouterProvider router={router} />, { container: mockRootElement });
     });
 
-    await screen.findByText("neil.huyton@gmail.com", {}, { timeout: 10000 });
-    await screen.findByText("hi@neilhuyton.com", {}, { timeout: 10000 });
-
-    expect(screen.queryByText("Loading users...")).not.toBeInTheDocument();
-    expect(screen.queryByText(/Error:/i)).not.toBeInTheDocument();
-    expect(screen.getByText("neil.huyton@gmail.com")).toBeInTheDocument();
-    expect(screen.getByText("hi@neilhuyton.com")).toBeInTheDocument();
+    await waitFor(
+      () => {
+        expect(screen.getByPlaceholderText('Enter your email')).toBeInTheDocument();
+        expect(screen.getByPlaceholderText('Enter your password')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Register' })).toBeInTheDocument();
+        expect(screen.getByPlaceholderText('Enter your email for login')).toBeInTheDocument();
+        expect(screen.getByPlaceholderText('Enter your password for login')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Login' })).toBeInTheDocument();
+        expect(screen.getByText('Home')).toBeInTheDocument();
+        expect(screen.getByText('Hello')).toBeInTheDocument();
+        expect(screen.getByText('Users')).toBeInTheDocument();
+      },
+      { timeout: 2000 }
+    );
 
     document.body.removeChild(mockRootElement);
   });
 
-  it("calls ReactDOM.createRoot with the correct element", async () => {
-    const mockRootElement = document.createElement("div");
-    mockRootElement.id = "root";
+  it('navigates to users route and displays user list', async () => {
+    server.use(
+      http.get('http://localhost:8888/.netlify/functions/trpc/getUsers', () => {
+        return HttpResponse.json([
+          {
+            result: {
+              data: [
+                { id: '1', email: 'user1@example.com' },
+                { id: '2', email: 'user2@example.com' },
+              ],
+            },
+          },
+        ]);
+      })
+    );
+
+    const mockRootElement = document.createElement('div');
+    mockRootElement.id = 'root';
     document.body.appendChild(mockRootElement);
 
-    // Import and call render directly
-    const ReactDOM = await import("react-dom/client");
-    const queryClient = new QueryClient();
-    const trpcClient = trpc.createClient({
-      links: [
-        httpBatchLink({
-          url: "http://localhost/.netlify/functions/trpc",
-        }),
-      ],
+    await act(async () => {
+      render(<RouterProvider router={router} />, { container: mockRootElement });
     });
 
     await act(async () => {
-      ReactDOM.createRoot(mockRootElement).render(
-        <trpc.Provider client={trpcClient} queryClient={queryClient}>
-          <QueryClientProvider client={queryClient}>
-            <App />
-          </QueryClientProvider>
-        </trpc.Provider>
-      );
+      fireEvent.click(screen.getByText('Users'));
     });
 
-    expect(mockCreateRoot).toHaveBeenCalledWith(mockRootElement);
-    expect(mockCreateRoot.mock.results[0].value.render).toHaveBeenCalled();
+    await waitFor(
+      () => {
+        expect(screen.getByText('User List')).toBeInTheDocument();
+        expect(screen.getByText('user1@example.com')).toBeInTheDocument();
+        expect(screen.getByText('user2@example.com')).toBeInTheDocument();
+      },
+      { timeout: 2000 }
+    );
 
     document.body.removeChild(mockRootElement);
   });

@@ -21,7 +21,7 @@ describe('LoginForm Component', () => {
     const trpcClient = trpc.createClient({
       links: [
         httpBatchLink({
-          url: 'http://localhost/.netlify/functions/trpc',
+        url: 'http://localhost:8888/.netlify/functions/trpc', // Fixed URL
           fetch: async (url, options) => {
             console.log('tRPC fetching:', { url: url.toString(), options });
             return fetch(url, { ...options, signal: null });

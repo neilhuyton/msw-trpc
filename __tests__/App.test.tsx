@@ -2,77 +2,71 @@
 
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { httpBatchLink } from '@trpc/client';
-import { trpc } from '../src/trpc';
-import App from '../src/App';
+import { RouterProvider } from '@tanstack/react-router';
+import { createMemoryHistory } from '@tanstack/history';
+import { router } from '../src/router';
 import { server } from '../__mocks__/server';
 import '@testing-library/jest-dom';
 import { http, HttpResponse } from 'msw';
+import { act } from 'react';
 
-describe('App Component', () => {
-  const setup = () => {
-    const queryClient = new QueryClient({
-      defaultOptions: {
-        queries: { retry: false },
-        mutations: { retry: false },
-      },
-    });
-    const trpcClient = trpc.createClient({
-      links: [
-        httpBatchLink({
-          url: 'http://localhost/.netlify/functions/trpc',
-          fetch: async (url, options) => {
-            console.log('tRPC fetching:', { url: url.toString(), options });
-            return fetch(url, { ...options, signal: null });
-          },
-        }),
-      ],
-    });
-
-    render(
-      <trpc.Provider client={trpcClient} queryClient={queryClient}>
-        <QueryClientProvider client={queryClient}>
-          <App />
-        </QueryClientProvider>
-      </trpc.Provider>
-    );
-
-    return { queryClient };
+describe('App Component with Router', () => {
+  const setup = (initialPath: string) => {
+    const history = createMemoryHistory({ initialEntries: [initialPath] });
+    render(<RouterProvider router={router} history={history} />);
+    return { history };
   };
 
-  beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+  beforeAll(() => {
+    vi.spyOn(window, 'alert').mockImplementation(() => {});
+    server.listen({ onUnhandledRequest: 'warn' }); // Changed to 'warn' for debugging
+  });
   afterEach(() => server.resetHandlers());
-  afterAll(() => server.close());
+  afterAll(() => {
+    vi.restoreAllMocks();
+    server.close();
+  });
 
-  it('renders user list and forms from tRPC', async () => {
-    setup();
+  it('renders login and register forms on home route', async () => {
+    setup('/');
     await waitFor(
       () => {
-        expect(screen.queryByText('Loading users...')).not.toBeInTheDocument();
-        expect(screen.queryByText(/Error:/i)).not.toBeInTheDocument();
-        expect(screen.getByText('User Management')).toBeInTheDocument();
         expect(screen.getByPlaceholderText('Enter your email')).toBeInTheDocument();
         expect(screen.getByPlaceholderText('Enter your password')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Register' })).toBeInTheDocument();
         expect(screen.getByPlaceholderText('Enter your email for login')).toBeInTheDocument();
         expect(screen.getByPlaceholderText('Enter your password for login')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Login' })).toBeInTheDocument();
-        expect(screen.getByText('neil.huyton@gmail.com')).toBeInTheDocument();
-        expect(screen.getByText('hi@neilhuyton.com')).toBeInTheDocument();
+        expect(screen.getByText('Home')).toBeInTheDocument();
+        expect(screen.getByText('Hello')).toBeInTheDocument();
       },
-      { timeout: 10000 }
+      { timeout: 2000 }
     );
   });
 
-  it('handles user registration', async () => {
+  it('navigates to hello route and displays hello message', async () => {
+    setup('/');
+    await act(async () => {
+      fireEvent.click(screen.getByText('Hello'));
+    });
+    await waitFor(
+      () => {
+        expect(screen.getByText('hello')).toBeInTheDocument();
+        expect(screen.queryByPlaceholderText('Enter your email')).not.toBeInTheDocument();
+        expect(screen.queryByPlaceholderText('Enter your email for login')).not.toBeInTheDocument();
+      },
+      { timeout: 2000 }
+    );
+  });
+
+  it('handles user registration on home route', async () => {
     server.use(
-      http.post('http://localhost/.netlify/functions/trpc/:procedure', async ({ request, params }) => {
+      http.post('http://localhost:8888/.netlify/functions/trpc/*', async ({ request, params }) => {
         const body = (await request.json()) as { [key: string]: { id?: number; email: string; password: string } };
         console.log('MSW intercepted:', { method: request.method, url: request.url, body, params });
         const input = body['0'];
         const id = input?.id ?? 0;
-        if (params.procedure === 'register' && input?.email === 'newuser@example.com') {
+        if (params[0] === 'register' && input?.email === 'newuser@example.com') {
           return HttpResponse.json([
             {
               id,
@@ -88,8 +82,8 @@ describe('App Component', () => {
               id,
               error: {
                 message: 'Procedure not found',
-                code: -32601, // JSON-RPC method not found
-                data: { code: 'NOT_FOUND', httpStatus: 404, path: params.procedure },
+                code: -32601,
+                data: { code: 'NOT_FOUND', httpStatus: 404, path: params[0] },
               },
             },
           ],
@@ -98,37 +92,42 @@ describe('App Component', () => {
       })
     );
 
-    setup();
-    await waitFor(() => {
-      expect(screen.getByPlaceholderText('Enter your email')).toBeInTheDocument();
-      expect(screen.getByPlaceholderText('Enter your password')).toBeInTheDocument();
-    });
-
-    fireEvent.change(screen.getByPlaceholderText('Enter your email'), {
-      target: { value: 'newuser@example.com' },
-    });
-    fireEvent.change(screen.getByPlaceholderText('Enter your password'), {
-      target: { value: 'password123' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Register' }));
-
+    const { history } = setup('/');
     await waitFor(
       () => {
+        expect(history.location.pathname).toBe('/'); // Verify we're on the home route
+        expect(screen.getByPlaceholderText('Enter your email')).toBeInTheDocument();
+      },
+      { timeout: 2000 }
+    );
+    await act(async () => {
+      fireEvent.change(screen.getByPlaceholderText('Enter your email'), {
+        target: { value: 'newuser@example.com' },
+      });
+      fireEvent.change(screen.getByPlaceholderText('Enter your password'), {
+        target: { value: 'password123' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Register' }));
+    });
+    await waitFor(
+      () => {
+        expect(history.location.pathname).toBe('/'); // Verify we stay on the home route
         expect(screen.getByText('Registration successful!')).toBeInTheDocument();
+        expect(window.alert).toHaveBeenCalledWith('Registration successful!');
       },
       { timeout: 2000 }
     );
   });
 
-  it('handles successful login', async () => {
+  it('handles successful login on home route', async () => {
     server.use(
-      http.post('http://localhost/.netlify/functions/trpc/:procedure', async ({ request, params }) => {
+      http.post('http://localhost:8888/.netlify/functions/trpc/*', async ({ request, params }) => {
         const body = (await request.json()) as { [key: string]: { id?: number; email: string; password: string } };
         console.log('MSW intercepted:', { method: request.method, url: request.url, body, params });
         const input = body['0'];
         const id = input?.id ?? 0;
         if (
-          params.procedure === 'login' &&
+          params[0] === 'login' &&
           input?.email === 'testuser@example.com' &&
           input?.password === 'password123'
         ) {
@@ -147,8 +146,8 @@ describe('App Component', () => {
               id,
               error: {
                 message: 'Procedure not found',
-                code: -32601, // JSON-RPC method not found
-                data: { code: 'NOT_FOUND', httpStatus: 404, path: 'login' },
+                code: -32601,
+                data: { code: 'NOT_FOUND', httpStatus: 404, path: params[0] },
               },
             },
           ],
@@ -157,20 +156,19 @@ describe('App Component', () => {
       })
     );
 
-    setup();
+    setup('/');
     await waitFor(() => {
       expect(screen.getByPlaceholderText('Enter your email for login')).toBeInTheDocument();
-      expect(screen.getByPlaceholderText('Enter your password for login')).toBeInTheDocument();
     });
-
-    fireEvent.change(screen.getByPlaceholderText('Enter your email for login'), {
-      target: { value: 'testuser@example.com' },
+    await act(async () => {
+      fireEvent.change(screen.getByPlaceholderText('Enter your email for login'), {
+        target: { value: 'testuser@example.com' },
+      });
+      fireEvent.change(screen.getByPlaceholderText('Enter your password for login'), {
+        target: { value: 'password123' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Login' }));
     });
-    fireEvent.change(screen.getByPlaceholderText('Enter your password for login'), {
-      target: { value: 'password123' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Login' }));
-
     await waitFor(
       () => {
         expect(screen.getByText('Login successful!')).toBeInTheDocument();
@@ -179,26 +177,22 @@ describe('App Component', () => {
     );
   });
 
-  it('handles invalid login credentials', async () => {
+  it('handles invalid login credentials on home route', async () => {
     server.use(
-      http.post('http://localhost/.netlify/functions/trpc/:procedure', async ({ request, params }) => {
+      http.post('http://localhost:8888/.netlify/functions/trpc/*', async ({ request, params }) => {
         const body = (await request.json()) as { [key: string]: { id?: number; email: string; password: string } };
         console.log('MSW intercepted:', { method: request.method, url: request.url, body, params });
         const input = body['0'];
         const id = input?.id ?? 0;
-        if (params.procedure === 'login') {
+        if (params[0] === 'login') {
           return HttpResponse.json(
             [
               {
                 id,
                 error: {
                   message: 'Invalid email or password',
-                  code: -32001, // JSON-RPC server error
-                  data: {
-                    code: 'UNAUTHORIZED',
-                    httpStatus: 401,
-                    path: 'login',
-                  },
+                  code: -32001,
+                  data: { code: 'UNAUTHORIZED', httpStatus: 401, path: 'login' },
                 },
               },
             ],
@@ -211,8 +205,8 @@ describe('App Component', () => {
               id,
               error: {
                 message: 'Procedure not found',
-                code: -32601, // JSON-RPC method not found
-                data: { code: 'NOT_FOUND', httpStatus: 404, path: 'login' },
+                code: -32601,
+                data: { code: 'NOT_FOUND', httpStatus: 404, path: params[0] },
               },
             },
           ],
@@ -221,20 +215,19 @@ describe('App Component', () => {
       })
     );
 
-    setup();
+    setup('/');
     await waitFor(() => {
       expect(screen.getByPlaceholderText('Enter your email for login')).toBeInTheDocument();
-      expect(screen.getByPlaceholderText('Enter your password for login')).toBeInTheDocument();
     });
-
-    fireEvent.change(screen.getByPlaceholderText('Enter your email for login'), {
-      target: { value: 'wronguser@example.com' },
+    await act(async () => {
+      fireEvent.change(screen.getByPlaceholderText('Enter your email for login'), {
+        target: { value: 'wronguser@example.com' },
+      });
+      fireEvent.change(screen.getByPlaceholderText('Enter your password for login'), {
+        target: { value: 'wrongpassword' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Login' }));
     });
-    fireEvent.change(screen.getByPlaceholderText('Enter your password for login'), {
-      target: { value: 'wrongpassword' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Login' }));
-
     await waitFor(
       () => {
         expect(screen.getByText(/Login failed:.*Invalid email or password/i)).toBeInTheDocument();

@@ -1,15 +1,14 @@
 // src/router.tsx
 
-import { createRouter, createRootRoute, createRoute, RouterProvider } from '@tanstack/react-router';
+import { createRouter, createRootRoute, createRoute } from '@tanstack/react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { httpBatchLink } from '@trpc/client';
 import { trpc } from './trpc';
-import App from './App';
-import Register from './components/Register';
-import LoginForm from './components/LoginForm';
+import Home from './components/Home';
+import Hello from './components/Hello';
 import UserList from './components/UserList';
 
-// Create tRPC client (shared across routes)
+// Create tRPC client
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: { retry: false },
@@ -19,45 +18,37 @@ const queryClient = new QueryClient({
 const trpcClient = trpc.createClient({
   links: [
     httpBatchLink({
-      url: import.meta.env.VITE_TRPC_URL || '/.netlify/functions/trpc',
+      url: import.meta.env.VITE_TRPC_URL || 'http://localhost:8888/.netlify/functions/trpc',
       fetch: async (url, options) => {
         console.log('tRPC fetching:', { url: url.toString(), options });
-        return fetch(url, options);
+        return fetch(url, { ...options, signal: null });
       },
     }),
   ],
 });
 
 // Define routes
-const rootRoute = createRootRoute({
+const rootRoute = createRootRoute({});
+
+const homeRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/',
   component: () => (
     <trpc.Provider client={trpcClient} queryClient={queryClient}>
       <QueryClientProvider client={queryClient}>
-        <App />
+        <Home />
       </QueryClientProvider>
     </trpc.Provider>
   ),
 });
 
-const registerRoute = createRoute({
+const helloRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: 'register',
+  path: 'hello',
   component: () => (
     <trpc.Provider client={trpcClient} queryClient={queryClient}>
       <QueryClientProvider client={queryClient}>
-        <Register />
-      </QueryClientProvider>
-    </trpc.Provider>
-  ),
-});
-
-const loginRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: 'login',
-  component: () => (
-    <trpc.Provider client={trpcClient} queryClient={queryClient}>
-      <QueryClientProvider client={queryClient}>
-        <LoginForm />
+        <Hello />
       </QueryClientProvider>
     </trpc.Provider>
   ),
@@ -76,7 +67,7 @@ const usersRoute = createRoute({
 });
 
 // Create route tree
-const routeTree = rootRoute.addChildren([registerRoute, loginRoute, usersRoute]);
+const routeTree = rootRoute.addChildren([homeRoute, helloRoute, usersRoute]);
 
 // Create router
 export const router = createRouter({ routeTree });

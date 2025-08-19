@@ -7,6 +7,9 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["./src/setupTests.ts"],
+    env: {
+      VITE_TRPC_URL: "http://localhost:8888/.netlify/functions/trpc", // Ensure this is set for tests
+    },
     globals: true,
     testTimeout: 15000,
     deps: {
