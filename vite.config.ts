@@ -1,5 +1,5 @@
 // vite.config.ts
-import { defineConfig } from 'vitest/config'; // Use vitest/config instead of vite
+import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig({
@@ -23,6 +23,8 @@ export default defineConfig({
         },
       },
     },
+    include: ['__tests__/**/*.{test,spec}.{ts,tsx}'], // Only include __tests__ directory
+    exclude: ['e2e/**/*', 'node_modules', 'dist', '.idea', '.git', '.cache'], // Explicitly exclude e2e
   },
   define: {
     'import.meta.env.VITE_TRPC_URL': JSON.stringify(process.env.VITE_TRPC_URL),
