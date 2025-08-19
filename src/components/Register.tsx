@@ -9,18 +9,21 @@ function Register({ onSwitchToLogin }: { onSwitchToLogin: () => void }) {
   const queryClient = useQueryClient();
   const registerMutation = trpc.register.useMutation({
     onSuccess: () => {
+      console.log('Registration successful');
       alert('Registration successful!');
       setEmail('');
       setPassword('');
       queryClient.invalidateQueries({ queryKey: ['getUsers'] });
     },
     onError: (error) => {
+      console.log('Registration error:', error);
       alert(`Registration failed: ${error.message}`);
     },
   });
 
   const handleRegister = (e: React.FormEvent) => {
     e.preventDefault();
+    console.log('Submitting register form:', { email, password });
     registerMutation.mutate({ email, password });
   };
 
@@ -50,7 +53,10 @@ function Register({ onSwitchToLogin }: { onSwitchToLogin: () => void }) {
       {registerMutation.isError && <p>Registration failed: {registerMutation.error.message}</p>}
       <p>
         Already have an account?{' '}
-        <button type="button" onClick={onSwitchToLogin}>
+        <button type="button" onClick={() => {
+          console.log('Switching to login');
+          onSwitchToLogin();
+        }}>
           Log in
         </button>
       </p>

@@ -24,5 +24,5 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     timeout: 120000,
   },
-  // Removed globalSetup: './e2e/setup-msw.ts'
+  // Removed globalSetup to avoid MSW setupWorker error
 });
