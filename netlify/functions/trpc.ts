@@ -1,8 +1,12 @@
-// netlify/functions/trpc.ts
 import { fetchRequestHandler } from '@trpc/server/adapters/fetch';
 import type { HandlerEvent, HandlerResponse } from '@netlify/functions';
 import { appRouter } from '../../server/trpc';
 import { PrismaClient } from '@prisma/client';
+
+// Define the expected tRPC request body structure
+interface TRPCRequestBody {
+  json?: Array<{ params?: Record<string, any> }>;
+}
 
 // Create a single PrismaClient instance with connection pooling optimized
 const prisma = new PrismaClient({
@@ -30,10 +34,15 @@ export const handler = async (event: HandlerEvent): Promise<HandlerResponse> => 
     Object.entries(event.headers || {}).filter(([, value]) => value !== undefined)
   ) as Record<string, string>;
 
+  // Determine the allowed origin dynamically
+  const isLocalhost = headers['origin']?.includes('localhost');
+  const allowedOrigin = isLocalhost ? headers['origin'] : (process.env.APP_URL || 'http://localhost:5173');
+
   const corsHeaders = {
-    'Access-Control-Allow-Origin': process.env.APP_URL || 'http://localhost:5173',
+    'Access-Control-Allow-Origin': allowedOrigin,
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Allow-Credentials': 'true',
   };
 
   // Handle CORS preflight requests
@@ -46,8 +55,8 @@ export const handler = async (event: HandlerEvent): Promise<HandlerResponse> => 
   }
 
   try {
-    const userId = headers['authorization']?.split('Bearer ')[1]; // Extract userId from Authorization header
-    console.log('Extracted userId:', userId); // Debug log
+    const userId = headers['authorization']?.split('Bearer ')[1];
+    console.log('Extracted userId:', userId);
 
     const response = await fetchRequestHandler({
       endpoint: '/trpc',
