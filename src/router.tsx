@@ -1,14 +1,21 @@
 // src/router.tsx
-import { createRouter, createRootRoute, createRoute, redirect, Outlet } from '@tanstack/react-router';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { httpBatchLink } from '@trpc/client';
-import { trpc } from './trpc';
-import Home from './components/Home';
-import Hello from './components/Hello';
-import UserList from './components/UserList';
-import WeightForm from './components/WeightForm';
-import WeightList from './components/WeightList';
-import { useAuthStore } from './store/authStore';
+import {
+  createRouter,
+  createRootRoute,
+  createRoute,
+  redirect,
+  Outlet,
+} from "@tanstack/react-router";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { httpBatchLink } from "@trpc/client";
+import { trpc } from "./trpc";
+import Home from "./components/Home";
+import Hello from "./components/Hello";
+import UserList from "./components/UserList";
+import WeightForm from "./components/WeightForm";
+import WeightList from "./components/WeightList";
+import { useAuthStore } from "./store/authStore";
+import WeightChart from "./components/WeightChart";
 
 // Create tRPC client
 const queryClient = new QueryClient({
@@ -20,14 +27,20 @@ const queryClient = new QueryClient({
 const trpcClient = trpc.createClient({
   links: [
     httpBatchLink({
-      url: import.meta.env.VITE_TRPC_URL || 'http://localhost:8888/.netlify/functions/trpc',
+      url:
+        import.meta.env.VITE_TRPC_URL ||
+        "http://localhost:8888/.netlify/functions/trpc",
       fetch: async (url, options) => {
         const { userId } = useAuthStore.getState();
         const headers = {
           ...options?.headers,
           ...(userId ? { Authorization: `Bearer ${userId}` } : {}),
         };
-        console.log('tRPC fetching:', { url: url.toString(), options: { ...options, headers }, signal: options?.signal });
+        console.log("tRPC fetching:", {
+          url: url.toString(),
+          options: { ...options, headers },
+          signal: options?.signal,
+        });
         const fetchOptions = {
           ...options,
           headers,
@@ -52,17 +65,17 @@ const rootRoute = createRootRoute({
 
 const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/',
+  path: "/",
   component: Home,
 });
 
 const helloRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: 'hello',
+  path: "hello",
   beforeLoad: () => {
     const { isLoggedIn } = useAuthStore.getState();
     if (!isLoggedIn) {
-      throw redirect({ to: '/' });
+      throw redirect({ to: "/" });
     }
   },
   component: Hello,
@@ -70,11 +83,11 @@ const helloRoute = createRoute({
 
 const usersRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: 'users',
+  path: "users",
   beforeLoad: () => {
     const { isLoggedIn } = useAuthStore.getState();
     if (!isLoggedIn) {
-      throw redirect({ to: '/' });
+      throw redirect({ to: "/" });
     }
   },
   component: UserList,
@@ -82,11 +95,11 @@ const usersRoute = createRoute({
 
 const weightRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: 'weight',
+  path: "weight",
   beforeLoad: () => {
     const { isLoggedIn } = useAuthStore.getState();
     if (!isLoggedIn) {
-      throw redirect({ to: '/' });
+      throw redirect({ to: "/" });
     }
   },
   component: WeightForm,
@@ -94,24 +107,43 @@ const weightRoute = createRoute({
 
 const weightsRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: 'weights',
+  path: "weights",
   beforeLoad: () => {
     const { isLoggedIn } = useAuthStore.getState();
     if (!isLoggedIn) {
-      throw redirect({ to: '/' });
+      throw redirect({ to: "/" });
     }
   },
   component: WeightList,
 });
 
+const weightChartRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "weight-chart",
+  beforeLoad: () => {
+    const { isLoggedIn } = useAuthStore.getState();
+    if (!isLoggedIn) {
+      throw redirect({ to: "/" });
+    }
+  },
+  component: WeightChart,
+});
+
 // Create route tree
-const routeTree = rootRoute.addChildren([homeRoute, helloRoute, usersRoute, weightRoute, weightsRoute]);
+const routeTree = rootRoute.addChildren([
+  homeRoute,
+  helloRoute,
+  usersRoute,
+  weightRoute,
+  weightsRoute,
+  weightChartRoute,
+]);
 
 // Create router
 export const router = createRouter({ routeTree });
 
 // Register router for type safety
-declare module '@tanstack/react-router' {
+declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router;
   }
