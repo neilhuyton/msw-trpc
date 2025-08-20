@@ -1,3 +1,4 @@
+// __tests__/main.test.tsx
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
@@ -78,16 +79,18 @@ describe('main.tsx', () => {
   it('renders login form by default on home route', async () => {
     const { mockRootElement } = await setup('/');
 
-    await waitFor(
-      () => {
-        expect(screen.getByPlaceholderText('Enter your email for login')).toBeInTheDocument();
-        expect(screen.getByPlaceholderText('Enter your password for login')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Login' })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Sign up' })).toBeInTheDocument();
-        expect(screen.getByText('Home')).toBeInTheDocument();
-      },
-      { timeout: 2000 }
-    );
+    await act(async () => {
+      await waitFor(
+        () => {
+          expect(screen.getByPlaceholderText('Enter your email for login')).toBeInTheDocument();
+          expect(screen.getByPlaceholderText('Enter your password for login')).toBeInTheDocument();
+          expect(screen.getByRole('button', { name: 'Login' })).toBeInTheDocument();
+          expect(screen.getByRole('button', { name: 'Sign up' })).toBeInTheDocument();
+          expect(screen.getByText('Home')).toBeInTheDocument();
+        },
+        { timeout: 2000 }
+      );
+    });
 
     document.body.removeChild(mockRootElement);
   });
@@ -114,22 +117,26 @@ describe('main.tsx', () => {
 
     const { mockRootElement } = await setup('/');
 
-    await waitFor(() => {
-      expect(screen.getByText('Users')).toBeInTheDocument();
+    await act(async () => {
+      await waitFor(() => {
+        expect(screen.getByText('Users')).toBeInTheDocument();
+      });
     });
 
     await act(async () => {
       fireEvent.click(screen.getByText('Users'));
     });
 
-    await waitFor(
-      () => {
-        expect(screen.getByText('User List')).toBeInTheDocument();
-        expect(screen.getByText('user1@example.com')).toBeInTheDocument();
-        expect(screen.getByText('user2@example.com')).toBeInTheDocument();
-      },
-      { timeout: 2000 }
-    );
+    await act(async () => {
+      await waitFor(
+        () => {
+          expect(screen.getByText('User List')).toBeInTheDocument();
+          expect(screen.getByText('user1@example.com')).toBeInTheDocument();
+          expect(screen.getByText('user2@example.com')).toBeInTheDocument();
+        },
+        { timeout: 2000 }
+      );
+    });
 
     document.body.removeChild(mockRootElement);
   });
@@ -137,13 +144,15 @@ describe('main.tsx', () => {
   it('redirects to home when accessing users route while not logged in', async () => {
     const { history, mockRootElement } = await setup('/users');
 
-    await waitFor(
-      () => {
-        expect(history.location.pathname).toBe('/');
-        expect(screen.getByPlaceholderText('Enter your email for login')).toBeInTheDocument();
-      },
-      { timeout: 2000 }
-    );
+    await act(async () => {
+      await waitFor(
+        () => {
+          expect(history.location.pathname).toBe('/');
+          expect(screen.getByPlaceholderText('Enter your email for login')).toBeInTheDocument();
+        },
+        { timeout: 2000 }
+      );
+    });
 
     document.body.removeChild(mockRootElement);
   });

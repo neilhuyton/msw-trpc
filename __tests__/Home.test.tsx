@@ -1,8 +1,10 @@
+// __tests__/Home.test.tsx
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
 import { createMemoryHistory } from '@tanstack/history';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { httpBatchLink } from '@trpc/client';
 import { trpc } from '../src/trpc';
 import { router } from '../src/router';
 import { server } from '../__mocks__/server';
@@ -10,7 +12,6 @@ import '@testing-library/jest-dom';
 import { http, HttpResponse } from 'msw';
 import { act } from 'react';
 import { useAuthStore } from '../src/store/authStore';
-import { httpBatchLink } from '@trpc/client';
 
 describe('Home Component with Router', () => {
   const queryClient = new QueryClient({
@@ -71,39 +72,45 @@ describe('Home Component with Router', () => {
   it('renders login form by default on home route', async () => {
     await setup('/');
 
-    await waitFor(
-      () => {
-        expect(screen.getByPlaceholderText('Enter your email for login')).toBeInTheDocument();
-        expect(screen.getByPlaceholderText('Enter your password for login')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Login' })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Sign up' })).toBeInTheDocument();
-        expect(screen.getByText('Home')).toBeInTheDocument();
-        expect(screen.queryByPlaceholderText('Enter your email')).not.toBeInTheDocument();
-      },
-      { timeout: 2000 }
-    );
+    await act(async () => {
+      await waitFor(
+        () => {
+          expect(screen.getByPlaceholderText('Enter your email for login')).toBeInTheDocument();
+          expect(screen.getByPlaceholderText('Enter your password for login')).toBeInTheDocument();
+          expect(screen.getByRole('button', { name: 'Login' })).toBeInTheDocument();
+          expect(screen.getByRole('button', { name: 'Sign up' })).toBeInTheDocument();
+          expect(screen.getByText('Home')).toBeInTheDocument();
+          expect(screen.queryByPlaceholderText('Enter your email')).not.toBeInTheDocument();
+        },
+        { timeout: 2000 }
+      );
+    });
   });
 
   it('switches to register form when sign up is clicked', async () => {
     await setup('/');
 
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Sign up' })).toBeInTheDocument();
+    await act(async () => {
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: 'Sign up' })).toBeInTheDocument();
+      });
     });
 
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Sign up' }));
     });
 
-    await waitFor(
-      () => {
-        expect(screen.getByPlaceholderText('Enter your email')).toBeInTheDocument();
-        expect(screen.getByPlaceholderText('Enter your password')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Register' })).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Log in' })).toBeInTheDocument();
-      },
-      { timeout: 2000 }
-    );
+    await act(async () => {
+      await waitFor(
+        () => {
+          expect(screen.getByPlaceholderText('Enter your email')).toBeInTheDocument();
+          expect(screen.getByPlaceholderText('Enter your password')).toBeInTheDocument();
+          expect(screen.getByRole('button', { name: 'Register' })).toBeInTheDocument();
+          expect(screen.getByRole('button', { name: 'Log in' })).toBeInTheDocument();
+        },
+        { timeout: 2000 }
+      );
+    });
   });
 
   it('handles user registration on home route', async () => {
@@ -141,16 +148,20 @@ describe('Home Component with Router', () => {
 
     await setup('/');
 
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Sign up' })).toBeInTheDocument();
+    await act(async () => {
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: 'Sign up' })).toBeInTheDocument();
+      });
     });
 
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Sign up' }));
     });
 
-    await waitFor(() => {
-      expect(screen.getByPlaceholderText('Enter your email')).toBeInTheDocument();
+    await act(async () => {
+      await waitFor(() => {
+        expect(screen.getByPlaceholderText('Enter your email')).toBeInTheDocument();
+      });
     });
 
     await act(async () => {
@@ -163,13 +174,15 @@ describe('Home Component with Router', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Register' }));
     });
 
-    await waitFor(
-      () => {
-        expect(screen.getByText('Registration successful!')).toBeInTheDocument();
-        expect(window.alert).toHaveBeenCalledWith('Registration successful!');
-      },
-      { timeout: 2000 }
-    );
+    await act(async () => {
+      await waitFor(
+        () => {
+          expect(screen.getByText('Registration successful!')).toBeInTheDocument();
+          expect(window.alert).toHaveBeenCalledWith('Registration successful!');
+        },
+        { timeout: 2000 }
+      );
+    });
   });
 
   it('handles successful login on home route', async () => {
@@ -211,8 +224,10 @@ describe('Home Component with Router', () => {
 
     await setup('/');
 
-    await waitFor(() => {
-      expect(screen.getByPlaceholderText('Enter your email for login')).toBeInTheDocument();
+    await act(async () => {
+      await waitFor(() => {
+        expect(screen.getByPlaceholderText('Enter your email for login')).toBeInTheDocument();
+      });
     });
 
     await act(async () => {
@@ -225,14 +240,16 @@ describe('Home Component with Router', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Login' }));
     });
 
-    await waitFor(
-      () => {
-        expect(screen.getByText('Login successful!')).toBeInTheDocument();
-        expect(useAuthStore.getState().isLoggedIn).toBe(true);
-        expect(screen.getByRole('button', { name: 'Logout' })).toBeInTheDocument();
-      },
-      { timeout: 2000 }
-    );
+    await act(async () => {
+      await waitFor(
+        () => {
+          expect(screen.getByText('Login successful!')).toBeInTheDocument();
+          expect(useAuthStore.getState().isLoggedIn).toBe(true);
+          expect(screen.getByRole('button', { name: 'Logout' })).toBeInTheDocument();
+        },
+        { timeout: 2000 }
+      );
+    });
   });
 
   it('handles invalid login credentials on home route', async () => {
@@ -275,8 +292,10 @@ describe('Home Component with Router', () => {
 
     await setup('/');
 
-    await waitFor(() => {
-      expect(screen.getByPlaceholderText('Enter your email for login')).toBeInTheDocument();
+    await act(async () => {
+      await waitFor(() => {
+        expect(screen.getByPlaceholderText('Enter your email for login')).toBeInTheDocument();
+      });
     });
 
     await act(async () => {
@@ -289,24 +308,28 @@ describe('Home Component with Router', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Login' }));
     });
 
-    await waitFor(
-      () => {
-        expect(screen.getByText(/Login failed:.*Invalid email or password/i)).toBeInTheDocument();
-      },
-      { timeout: 2000 }
-    );
+    await act(async () => {
+      await waitFor(
+        () => {
+          expect(screen.getByText(/Login failed:.*Invalid email or password/i)).toBeInTheDocument();
+        },
+        { timeout: 2000 }
+      );
+    });
   });
 
   it('redirects to home when accessing protected route while not logged in', async () => {
     const { history } = await setup('/users');
 
-    await waitFor(
-      () => {
-        expect(history.location.pathname).toBe('/');
-        expect(screen.getByPlaceholderText('Enter your email for login')).toBeInTheDocument();
-      },
-      { timeout: 2000 }
-    );
+    await act(async () => {
+      await waitFor(
+        () => {
+          expect(history.location.pathname).toBe('/');
+          expect(screen.getByPlaceholderText('Enter your email for login')).toBeInTheDocument();
+        },
+        { timeout: 2000 }
+      );
+    });
   });
 
   it('displays user list when logged in', async () => {
@@ -331,15 +354,17 @@ describe('Home Component with Router', () => {
 
     const { history } = await setup('/users');
 
-    await waitFor(
-      () => {
-        expect(history.location.pathname).toBe('/users');
-        expect(screen.getByText('User List')).toBeInTheDocument();
-        expect(screen.getByText('user1@example.com')).toBeInTheDocument();
-        expect(screen.getByText('user2@example.com')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Logout' })).toBeInTheDocument();
-      },
-      { timeout: 2000 }
-    );
+    await act(async () => {
+      await waitFor(
+        () => {
+          expect(history.location.pathname).toBe('/users');
+          expect(screen.getByText('User List')).toBeInTheDocument();
+          expect(screen.getByText('user1@example.com')).toBeInTheDocument();
+          expect(screen.getByText('user2@example.com')).toBeInTheDocument();
+          expect(screen.getByRole('button', { name: 'Logout' })).toBeInTheDocument();
+        },
+        { timeout: 2000 }
+      );
+    });
   });
 });

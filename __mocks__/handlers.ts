@@ -72,7 +72,7 @@ export const handlers = [
   }),
   http.post('http://localhost:8888/.netlify/functions/trpc/*', async ({ request, params }) => {
     const body = (await request.json()) as {
-      [key: string]: { id?: number; email?: string; password?: string; weightKg?: number; note?: string };
+      [key: string]: { id?: number; email?: string; password?: string; weightKg?: number; note?: string; weightId?: string };
     };
     const headers = Object.fromEntries(request.headers.entries());
     console.log('MSW intercepted:', {
@@ -205,6 +205,64 @@ export const handlers = [
           },
         },
       ]);
+    }
+
+    if (procedure === 'weight.delete') {
+      const userId = headers['authorization']?.split('Bearer ')[1];
+      console.log('MSW weight.delete userId:', userId);
+      if (!userId) {
+        return HttpResponse.json(
+          [
+            {
+              id,
+              error: {
+                message: 'Unauthorized: User must be logged in',
+                code: -32001,
+                data: { code: 'UNAUTHORIZED', httpStatus: 401, path: 'weight.delete' },
+              },
+            },
+          ],
+          { status: 401 }
+        );
+      }
+      if (!input?.weightId) {
+        return HttpResponse.json(
+          [
+            {
+              id,
+              error: {
+                message: 'Invalid weight ID',
+                code: -32001,
+                data: { code: 'BAD_REQUEST', httpStatus: 400, path: 'weight.delete' },
+              },
+            },
+          ],
+          { status: 400 }
+        );
+      }
+      if (input.weightId === '1') {
+        return HttpResponse.json([
+          {
+            id,
+            result: {
+              data: { id: input.weightId },
+            },
+          },
+        ]);
+      }
+      return HttpResponse.json(
+        [
+          {
+            id,
+            error: {
+              message: 'Weight measurement not found',
+              code: -32001,
+              data: { code: 'NOT_FOUND', httpStatus: 404, path: 'weight.delete' },
+            },
+          },
+        ],
+        { status: 404 }
+      );
     }
 
     return HttpResponse.json(
