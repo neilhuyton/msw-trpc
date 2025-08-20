@@ -1,48 +1,10 @@
 // src/components/WeightForm.tsx
-import { useEffect, useState } from 'react';
-import { useNavigate } from '@tanstack/react-router';
-import { trpc } from '../trpc';
-import { useAuthStore } from '../store/authStore';
 import Navigation from './Navigation';
+import { useWeightForm } from '../hooks/useWeightForm';
 
 function WeightForm() {
-  const { isLoggedIn, userId } = useAuthStore();
-  const navigate = useNavigate();
-  const [weight, setWeight] = useState('');
-  const [note, setNote] = useState('');
-  const [message, setMessage] = useState<string | null>(null);
-
-  // Redirect to home if not logged in
-  useEffect(() => {
-    if (!isLoggedIn) {
-      navigate({ to: '/' });
-    }
-  }, [isLoggedIn, navigate]);
-
-  const weightMutation = trpc.weight.create.useMutation({
-    onSuccess: () => {
-      setMessage('Weight recorded successfully!');
-      setWeight('');
-      setNote('');
-    },
-    onError: (error) => {
-      setMessage(`Failed to record weight: ${error.message}`);
-    },
-  });
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!userId) {
-      setMessage('User ID not found. Please log in again.');
-      return;
-    }
-    const weightKg = parseFloat(weight);
-    if (isNaN(weightKg)) {
-      setMessage('Please enter a valid weight.');
-      return;
-    }
-    weightMutation.mutate({ weightKg, note: note || undefined });
-  };
+  const { weight, note, message, isSubmitting, handleSubmit, handleWeightChange, handleNoteChange } =
+    useWeightForm();
 
   return (
     <div className="form-container">
@@ -52,7 +14,7 @@ function WeightForm() {
         <input
           type="number"
           value={weight}
-          onChange={(e) => setWeight(e.target.value)}
+          onChange={handleWeightChange}
           placeholder="Enter your weight (kg)"
           required
           min="0"
@@ -61,11 +23,11 @@ function WeightForm() {
         <input
           type="text"
           value={note}
-          onChange={(e) => setNote(e.target.value)}
+          onChange={handleNoteChange}
           placeholder="Optional note"
         />
-        <button type="submit" disabled={weightMutation.isPending}>
-          {weightMutation.isPending ? 'Submitting...' : 'Submit Weight'}
+        <button type="submit" disabled={isSubmitting}>
+          {isSubmitting ? 'Submitting...' : 'Submit Weight'}
         </button>
       </form>
       {message && <p>{message}</p>}
