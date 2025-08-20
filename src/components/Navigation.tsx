@@ -11,7 +11,6 @@ function Navigation() {
         <Link to="/">Home</Link> |{' '}
         {isLoggedIn ? (
           <>
-            <Link to="/hello">Hello</Link> | <Link to="/users">Users</Link> |{' '}
             <Link to="/weight">Weight</Link> | <Link to="/weights">Weights</Link> |{' '}
             <Link to="/weight-chart">Weight Chart</Link> |{' '}
             <Link to="/weight-goal">Weight Goal</Link>

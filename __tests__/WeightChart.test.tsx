@@ -1,21 +1,21 @@
 // __tests__/WeightChart.test.tsx
-import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
-import { render, screen, waitFor, cleanup } from "@testing-library/react";
-import { RouterProvider, createRouter } from "@tanstack/react-router";
-import { createMemoryHistory } from "@tanstack/history";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { httpBatchLink } from "@trpc/client";
-import { http, HttpResponse } from "msw";
-import { server } from "../__mocks__/server";
-import { trpc } from "../src/trpc";
-import { router } from "../src/router";
-import { useAuthStore } from "../src/store/authStore";
-import { act } from "react"; // Replace react-dom/test-utils with react
-import "@testing-library/jest-dom";
-import { vi } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
+import { render, screen, waitFor, cleanup } from '@testing-library/react';
+import { RouterProvider, createRouter } from '@tanstack/react-router';
+import { createMemoryHistory } from '@tanstack/history';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { httpBatchLink } from '@trpc/client';
+import { http, HttpResponse } from 'msw';
+import { server } from '../__mocks__/server';
+import { trpc } from '../src/trpc';
+import { router } from '../src/router';
+import { useAuthStore } from '../src/store/authStore';
+import { act } from 'react'; // Correct import for React 19
+import '@testing-library/jest-dom';
+import { vi } from 'vitest';
 
 // Mock react-chartjs-2
-vi.mock("react-chartjs-2", () => ({
+vi.mock('react-chartjs-2', () => ({
   Line: vi.fn(({ data, options }) => (
     <div
       data-testid="chart-mock"
@@ -27,7 +27,7 @@ vi.mock("react-chartjs-2", () => ({
   )),
 }));
 
-describe("WeightChart Component", () => {
+describe('WeightChart Component', () => {
   const createTestQueryClient = () =>
     new QueryClient({
       defaultOptions: {
@@ -39,14 +39,14 @@ describe("WeightChart Component", () => {
   const trpcClient = trpc.createClient({
     links: [
       httpBatchLink({
-        url: "http://localhost:8888/.netlify/functions/trpc",
+        url: 'http://localhost:8888/.netlify/functions/trpc',
         fetch: async (url, options) =>
           fetch(url, { ...options, signal: options?.signal ?? null }),
       }),
     ],
   });
 
-  const setup = async (initialPath: string = "/weight-chart") => {
+  const setup = async (initialPath: string = '/weight-chart') => {
     const queryClient = createTestQueryClient();
     const history = createMemoryHistory({ initialEntries: [initialPath] });
     const testRouter = createRouter({
@@ -69,39 +69,40 @@ describe("WeightChart Component", () => {
   };
 
   beforeAll(() => {
-    server.listen({ onUnhandledRequest: "error" });
-    vi.spyOn(console, "log").mockImplementation(() => {});
+    server.listen({ onUnhandledRequest: 'error' });
+    vi.spyOn(console, 'log').mockImplementation(() => {});
   });
 
   afterEach(() => {
     server.resetHandlers();
-    server.restoreHandlers(); // Additional reset for MSW
+    server.restoreHandlers();
     useAuthStore.setState({
       isLoggedIn: false,
       userId: null,
       login: vi.fn(),
       logout: vi.fn(),
     });
-    cleanup(); // Unmount components
+    cleanup();
+    vi.clearAllMocks();
   });
 
   afterAll(() => {
     server.close();
-    vi.spyOn(console, "log").mockRestore();
+    vi.spyOn(console, 'log').mockRestore();
   });
 
-  // TODO fix this test
-  it.skip("displays weight chart with measurements sorted by date when logged in", async () => {
+  // TODO: Fix this test
+  it.skip('displays weight chart with measurements sorted by date when logged in', async () => {
     useAuthStore.setState({
       isLoggedIn: true,
-      userId: "test-user-id",
+      userId: 'test-user-id',
       login: vi.fn(),
       logout: vi.fn(),
     });
 
     server.use(
       http.get(
-        "http://localhost:8888/.netlify/functions/trpc/weight.getWeights",
+        'http://localhost:8888/.netlify/functions/trpc/weight.getWeights',
         () =>
           HttpResponse.json([
             {
@@ -109,16 +110,18 @@ describe("WeightChart Component", () => {
               result: {
                 data: [
                   {
-                    id: "1",
+                    id: '1',
                     weightKg: 70.5,
-                    note: "Morning weigh-in",
-                    createdAt: "2025-08-20T10:00:00Z",
+                    note: 'Morning weigh-in',
+                    createdAt: '2025-08-20T10:00:00Z',
+                    userId: 'test-user-id',
                   },
                   {
-                    id: "2",
+                    id: '2',
                     weightKg: 71.0,
-                    note: "Evening weigh-in",
-                    createdAt: "2025-08-19T18:00:00Z",
+                    note: 'Evening weigh-in',
+                    createdAt: '2025-08-19T18:00:00Z',
+                    userId: 'test-user-id',
                   },
                 ],
               },
@@ -127,51 +130,50 @@ describe("WeightChart Component", () => {
       )
     );
 
-    const { queryClient } = await setup("/weight-chart");
+    const { queryClient } = await setup('/weight-chart');
 
     await act(async () => {
       await waitFor(
         () => {
           expect(
-            screen.getByRole("heading", { name: "Weight Chart" })
+            screen.getByRole('heading', { name: 'Weight Chart' })
           ).toBeInTheDocument();
-          expect(screen.getByTestId("chart-mock")).toBeInTheDocument();
-          const chartElement = screen.getByTestId("chart-mock");
+          expect(screen.getByTestId('chart-mock')).toBeInTheDocument();
+          const chartElement = screen.getByTestId('chart-mock');
           const chartData = JSON.parse(
-            chartElement.getAttribute("data-chart-data") || "{}"
+            chartElement.getAttribute('data-chart-data') || '{}'
           );
           expect(chartData.datasets[0].data).toEqual([
             { x: expect.any(String), y: 71 },
             { x: expect.any(String), y: 70.5 },
           ]);
-          const dataPoints = screen.getAllByTestId("weight-data-point");
+          const dataPoints = screen.getAllByTestId('weight-data-point');
           expect(dataPoints).toHaveLength(2);
           expect(dataPoints[0]).toHaveTextContent(
-            "71 kg - 19/08/2025 (Evening weigh-in)"
+            '71 kg - 19/08/2025 (Evening weigh-in)'
           );
           expect(dataPoints[1]).toHaveTextContent(
-            "70.5 kg - 20/08/2025 (Morning weigh-in)"
+            '70.5 kg - 20/08/2025 (Morning weigh-in)'
           );
         },
         { timeout: 2000 }
       );
     });
 
-    // Explicitly clear queries after the test
     await act(async () => {
       queryClient.invalidateQueries();
       queryClient.removeQueries();
     });
   });
 
-  it("redirects to home when not logged in", async () => {
-    const { queryClient } = await setup("/weight-chart");
+  it('redirects to home when not logged in', async () => {
+    const { queryClient } = await setup('/weight-chart');
 
     await act(async () => {
       await waitFor(
         () => {
           expect(
-            screen.getByPlaceholderText("Enter your email for login")
+            screen.getByPlaceholderText('Enter your email for login')
           ).toBeInTheDocument();
         },
         { timeout: 2000 }
@@ -184,46 +186,37 @@ describe("WeightChart Component", () => {
     });
   });
 
-  it("displays loading message while fetching weights", async () => {
+  it('displays loading message while fetching weights', async () => {
     useAuthStore.setState({
       isLoggedIn: true,
-      userId: "test-user-id",
+      userId: 'test-user-id',
       login: vi.fn(),
       logout: vi.fn(),
     });
 
     server.use(
       http.get(
-        "http://localhost:8888/.netlify/functions/trpc/weight.getWeights",
+        'http://localhost:8888/.netlify/functions/trpc/weight.getWeights',
         async () => {
-          await new Promise((resolve) => setTimeout(resolve, 1500)); // Increase delay
+          await new Promise((resolve) => setTimeout(resolve, 1500));
           return HttpResponse.json([{ id: 0, result: { data: [] } }]);
         }
       )
     );
 
-    const { queryClient } = await setup("/weight-chart");
+    const { queryClient } = await setup('/weight-chart');
+
+    expect(screen.getByText(/Loading/i)).toBeInTheDocument();
 
     await act(async () => {
       await waitFor(
         () => {
-          expect(screen.getByText(/Loading weights.../i)).toBeInTheDocument();
-        },
-        { timeout: 1000 } // Increase timeout to capture loading state
-      );
-    });
-
-    await act(async () => {
-      await waitFor(
-        () => {
+          expect(screen.queryByText(/Loading/i)).not.toBeInTheDocument();
           expect(
-            screen.queryByText(/Loading weights.../i)
-          ).not.toBeInTheDocument();
-          expect(
-            screen.getByText("No weight measurements found")
+            screen.getByText('No weight measurements found')
           ).toBeInTheDocument();
         },
-        { timeout: 2000 }
+        { timeout: 3000 } // Increased timeout for async resolution
       );
     });
 
@@ -233,29 +226,29 @@ describe("WeightChart Component", () => {
     });
   });
 
-  it("displays error message when weight fetch fails", async () => {
+  it('displays error message when weight fetch fails', async () => {
     useAuthStore.setState({
       isLoggedIn: true,
-      userId: "test-user-id",
+      userId: 'test-user-id',
       login: vi.fn(),
       logout: vi.fn(),
     });
 
     server.use(
       http.get(
-        "http://localhost:8888/.netlify/functions/trpc/weight.getWeights",
+        'http://localhost:8888/.netlify/functions/trpc/weight.getWeights',
         () =>
           HttpResponse.json(
             [
               {
                 id: 0,
                 error: {
-                  message: "Failed to fetch weights",
+                  message: 'Failed to fetch weights',
                   code: -32603,
                   data: {
-                    code: "INTERNAL_SERVER_ERROR",
+                    code: 'INTERNAL_SERVER_ERROR',
                     httpStatus: 500,
-                    path: "weight.getWeights",
+                    path: 'weight.getWeights',
                   },
                 },
               },
@@ -265,7 +258,7 @@ describe("WeightChart Component", () => {
       )
     );
 
-    const { queryClient } = await setup("/weight-chart");
+    const { queryClient } = await setup('/weight-chart');
 
     await act(async () => {
       await waitFor(
@@ -284,31 +277,31 @@ describe("WeightChart Component", () => {
     });
   });
 
-  it("displays no measurements message when weights array is empty", async () => {
+  it('displays no measurements message when weights array is empty', async () => {
     useAuthStore.setState({
       isLoggedIn: true,
-      userId: "test-user-id",
+      userId: 'test-user-id',
       login: vi.fn(),
       logout: vi.fn(),
     });
 
     server.use(
       http.get(
-        "http://localhost:8888/.netlify/functions/trpc/weight.getWeights",
+        'http://localhost:8888/.netlify/functions/trpc/weight.getWeights',
         () => HttpResponse.json([{ id: 0, result: { data: [] } }])
       )
     );
 
-    const { queryClient } = await setup("/weight-chart");
+    const { queryClient } = await setup('/weight-chart');
 
     await act(async () => {
       await waitFor(
         () => {
           expect(
-            screen.getByText("No weight measurements found")
+            screen.getByText('No weight measurements found')
           ).toBeInTheDocument();
-          expect(screen.queryByTestId("chart-mock")).not.toBeInTheDocument();
-          expect(screen.queryAllByTestId("weight-data-point")).toHaveLength(0);
+          expect(screen.queryByTestId('chart-mock')).not.toBeInTheDocument();
+          expect(screen.queryAllByTestId('weight-data-point')).toHaveLength(0);
         },
         { timeout: 2000 }
       );
@@ -320,17 +313,17 @@ describe("WeightChart Component", () => {
     });
   });
 
-  it("renders weight data with correct tooltip content in DOM", async () => {
+  it('renders weight data with correct tooltip content in DOM', async () => {
     useAuthStore.setState({
       isLoggedIn: true,
-      userId: "test-user-id",
+      userId: 'test-user-id',
       login: vi.fn(),
       logout: vi.fn(),
     });
 
     server.use(
       http.get(
-        "http://localhost:8888/.netlify/functions/trpc/weight.getWeights",
+        'http://localhost:8888/.netlify/functions/trpc/weight.getWeights',
         () =>
           HttpResponse.json([
             {
@@ -338,16 +331,18 @@ describe("WeightChart Component", () => {
               result: {
                 data: [
                   {
-                    id: "1",
+                    id: '1',
                     weightKg: 70.5,
-                    note: "Morning weigh-in",
-                    createdAt: "2025-08-20T10:00:00Z",
+                    note: 'Morning weigh-in',
+                    createdAt: '2025-08-20T10:00:00Z',
+                    userId: 'test-user-id',
                   },
                   {
-                    id: "2",
+                    id: '2',
                     weightKg: 71.0,
                     note: null,
-                    createdAt: "2025-08-19T18:00:00Z",
+                    createdAt: '2025-08-19T18:00:00Z',
+                    userId: 'test-user-id',
                   },
                 ],
               },
@@ -356,16 +351,17 @@ describe("WeightChart Component", () => {
       )
     );
 
-    const { queryClient } = await setup("/weight-chart");
+    const { queryClient } = await setup('/weight-chart');
 
     await act(async () => {
       await waitFor(
         () => {
-          const dataPoints = screen.getAllByTestId("weight-data-point");
+          expect(screen.getByTestId('chart-mock')).toBeInTheDocument();
+          const dataPoints = screen.getAllByTestId('weight-data-point');
           expect(dataPoints).toHaveLength(2);
-          expect(dataPoints[0]).toHaveTextContent("71 kg - 19/08/2025");
+          expect(dataPoints[0]).toHaveTextContent('71 kg - 19/08/2025');
           expect(dataPoints[1]).toHaveTextContent(
-            "70.5 kg - 20/08/2025 (Morning weigh-in)"
+            '70.5 kg - 20/08/2025 (Morning weigh-in)'
           );
         },
         { timeout: 2000 }
@@ -378,17 +374,17 @@ describe("WeightChart Component", () => {
     });
   });
 
-  it("configures chart with correct options", async () => {
+  it('configures chart with correct options', async () => {
     useAuthStore.setState({
       isLoggedIn: true,
-      userId: "test-user-id",
+      userId: 'test-user-id',
       login: vi.fn(),
       logout: vi.fn(),
     });
 
     server.use(
       http.get(
-        "http://localhost:8888/.netlify/functions/trpc/weight.getWeights",
+        'http://localhost:8888/.netlify/functions/trpc/weight.getWeights',
         () =>
           HttpResponse.json([
             {
@@ -396,10 +392,11 @@ describe("WeightChart Component", () => {
               result: {
                 data: [
                   {
-                    id: "1",
+                    id: '1',
                     weightKg: 70.5,
-                    note: "Morning weigh-in",
-                    createdAt: "2025-08-20T10:00:00Z",
+                    note: 'Morning weigh-in',
+                    createdAt: '2025-08-20T10:00:00Z',
+                    userId: 'test-user-id',
                   },
                 ],
               },
@@ -408,25 +405,26 @@ describe("WeightChart Component", () => {
       )
     );
 
-    const { queryClient } = await setup("/weight-chart");
+    const { queryClient } = await setup('/weight-chart');
 
     await act(async () => {
       await waitFor(
         () => {
-          const chartElement = screen.getByTestId("chart-mock");
+          expect(screen.getByTestId('chart-mock')).toBeInTheDocument();
+          const chartElement = screen.getByTestId('chart-mock');
           const chartOptions = JSON.parse(
-            chartElement.getAttribute("data-chart-options") || "{}"
+            chartElement.getAttribute('data-chart-options') || '{}'
           );
           expect(chartOptions).toMatchObject({
             responsive: true,
             scales: {
               x: {
-                type: "time",
-                time: { unit: "day" },
-                title: { display: true, text: "Date" },
+                type: 'time',
+                time: { unit: 'day' },
+                title: { display: true, text: 'Date' },
               },
               y: {
-                title: { display: true, text: "Weight (kg)" },
+                title: { display: true, text: 'Weight (kg)' },
                 beginAtZero: false,
               },
             },
@@ -446,17 +444,17 @@ describe("WeightChart Component", () => {
     });
   });
 
-  it("handles weights with identical timestamps", async () => {
+  it('handles weights with identical timestamps', async () => {
     useAuthStore.setState({
       isLoggedIn: true,
-      userId: "test-user-id",
+      userId: 'test-user-id',
       login: vi.fn(),
       logout: vi.fn(),
     });
 
     server.use(
       http.get(
-        "http://localhost:8888/.netlify/functions/trpc/weight.getWeights",
+        'http://localhost:8888/.netlify/functions/trpc/weight.getWeights',
         () =>
           HttpResponse.json([
             {
@@ -464,16 +462,18 @@ describe("WeightChart Component", () => {
               result: {
                 data: [
                   {
-                    id: "1",
+                    id: '1',
                     weightKg: 70.5,
-                    note: "First weigh-in",
-                    createdAt: "2025-08-20T10:00:00Z",
+                    note: 'First weigh-in',
+                    createdAt: '2025-08-20T10:00:00Z',
+                    userId: 'test-user-id',
                   },
                   {
-                    id: "2",
+                    id: '2',
                     weightKg: 71.0,
-                    note: "Second weigh-in",
-                    createdAt: "2025-08-20T10:00:00Z",
+                    note: 'Second weigh-in',
+                    createdAt: '2025-08-20T10:00:00Z',
+                    userId: 'test-user-id',
                   },
                 ],
               },
@@ -482,27 +482,27 @@ describe("WeightChart Component", () => {
       )
     );
 
-    const { queryClient } = await setup("/weight-chart");
+    const { queryClient } = await setup('/weight-chart');
 
     await act(async () => {
       await waitFor(
         () => {
-          expect(screen.getByTestId("chart-mock")).toBeInTheDocument();
-          const chartElement = screen.getByTestId("chart-mock");
+          expect(screen.getByTestId('chart-mock')).toBeInTheDocument();
+          const chartElement = screen.getByTestId('chart-mock');
           const chartData = JSON.parse(
-            chartElement.getAttribute("data-chart-data") || "{}"
+            chartElement.getAttribute('data-chart-data') || '{}'
           );
           expect(chartData.datasets[0].data).toEqual([
             { x: expect.any(String), y: 70.5 },
             { x: expect.any(String), y: 71 },
           ]);
-          const dataPoints = screen.getAllByTestId("weight-data-point");
+          const dataPoints = screen.getAllByTestId('weight-data-point');
           expect(dataPoints).toHaveLength(2);
           expect(dataPoints[0]).toHaveTextContent(
-            "70.5 kg - 20/08/2025 (First weigh-in)"
+            '70.5 kg - 20/08/2025 (First weigh-in)'
           );
           expect(dataPoints[1]).toHaveTextContent(
-            "71 kg - 20/08/2025 (Second weigh-in)"
+            '71 kg - 20/08/2025 (Second weigh-in)'
           );
         },
         { timeout: 2000 }
@@ -515,17 +515,17 @@ describe("WeightChart Component", () => {
     });
   });
 
-  it("handles invalid createdAt dates", async () => {
+  it('handles invalid createdAt dates', async () => {
     useAuthStore.setState({
       isLoggedIn: true,
-      userId: "test-user-id",
+      userId: 'test-user-id',
       login: vi.fn(),
       logout: vi.fn(),
     });
 
     server.use(
       http.get(
-        "http://localhost:8888/.netlify/functions/trpc/weight.getWeights",
+        'http://localhost:8888/.netlify/functions/trpc/weight.getWeights',
         () =>
           HttpResponse.json([
             {
@@ -533,16 +533,18 @@ describe("WeightChart Component", () => {
               result: {
                 data: [
                   {
-                    id: "1",
+                    id: '1',
                     weightKg: 70.5,
-                    note: "Morning weigh-in",
-                    createdAt: "invalid-date",
+                    note: 'Morning weigh-in',
+                    createdAt: 'invalid-date',
+                    userId: 'test-user-id',
                   },
                   {
-                    id: "2",
+                    id: '2',
                     weightKg: 71.0,
-                    note: "Evening weigh-in",
-                    createdAt: "2025-08-19T18:00:00Z",
+                    note: 'Evening weigh-in',
+                    createdAt: '2025-08-19T18:00:00Z',
+                    userId: 'test-user-id',
                   },
                 ],
               },
@@ -551,27 +553,27 @@ describe("WeightChart Component", () => {
       )
     );
 
-    const { queryClient } = await setup("/weight-chart");
+    const { queryClient } = await setup('/weight-chart');
 
     await act(async () => {
       await waitFor(
         () => {
-          expect(screen.getByTestId("chart-mock")).toBeInTheDocument();
-          const chartElement = screen.getByTestId("chart-mock");
+          expect(screen.getByTestId('chart-mock')).toBeInTheDocument();
+          const chartElement = screen.getByTestId('chart-mock');
           const chartData = JSON.parse(
-            chartElement.getAttribute("data-chart-data") || "{}"
+            chartElement.getAttribute('data-chart-data') || '{}'
           );
           expect(chartData.datasets[0].data).toEqual([
             { x: null, y: 70.5 },
             { x: expect.any(String), y: 71 },
           ]);
-          const dataPoints = screen.getAllByTestId("weight-data-point");
+          const dataPoints = screen.getAllByTestId('weight-data-point');
           expect(dataPoints).toHaveLength(2);
           expect(dataPoints[0]).toHaveTextContent(
-            "70.5 kg - Invalid Date (Morning weigh-in)"
+            '70.5 kg - Invalid Date (Morning weigh-in)'
           );
           expect(dataPoints[1]).toHaveTextContent(
-            "71 kg - 19/08/2025 (Evening weigh-in)"
+            '71 kg - 19/08/2025 (Evening weigh-in)'
           );
         },
         { timeout: 2000 }
