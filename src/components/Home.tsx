@@ -1,20 +1,30 @@
-// src/components/Home.tsx
 import { useState } from 'react';
 import LoginForm from './LoginForm';
 import Register from './Register';
+import { useAuthStore } from '../store/authStore';
 import Navigation from './Navigation';
 
 function Home() {
   const [showLogin, setShowLogin] = useState(true);
+  const { isLoggedIn } = useAuthStore();
+  console.log('Home: isLoggedIn=', isLoggedIn); // Debug
 
   return (
     <div>
-      <h1>User Management</h1>
       <Navigation />
-      {showLogin ? (
-        <LoginForm onSwitchToRegister={() => setShowLogin(false)} />
+      <h1>User Management</h1>
+      {isLoggedIn ? (
+        <div>
+          <h2>Login successful!</h2>
+        </div>
       ) : (
-        <Register onSwitchToLogin={() => setShowLogin(true)} />
+        <div>
+          {showLogin ? (
+            <LoginForm onSwitchToRegister={() => setShowLogin(false)} />
+          ) : (
+            <Register onSwitchToLogin={() => setShowLogin(true)} />
+          )}
+        </div>
       )}
     </div>
   );
