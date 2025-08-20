@@ -1,9 +1,10 @@
+// src/components/UserList.tsx
 import { trpc } from '../trpc';
-import { Link } from '@tanstack/react-router';
 import { useAuthStore } from '../store/authStore';
+import Navigation from './Navigation';
 
 function UserList() {
-  const { isLoggedIn, logout } = useAuthStore();
+  const { isLoggedIn } = useAuthStore();
   const {
     data: users,
     isLoading: loadingUsers,
@@ -26,15 +27,7 @@ function UserList() {
 
   return (
     <div className="user-list">
-      <nav>
-        <Link to="/">Home</Link> | <Link to="/hello">Hello</Link> | <Link to="/users">Users</Link> |{' '}
-        <Link to="/weight">Weight</Link>
-      </nav>
-      {isLoggedIn && (
-        <button onClick={logout} style={{ marginBottom: '1rem' }}>
-          Logout
-        </button>
-      )}
+      <Navigation />
       <h2>User List</h2>
       <ul>
         {users?.map((user) => (

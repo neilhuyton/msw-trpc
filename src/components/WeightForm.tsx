@@ -1,11 +1,12 @@
 // src/components/WeightForm.tsx
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { trpc } from '../trpc';
 import { useAuthStore } from '../store/authStore';
+import Navigation from './Navigation';
 
 function WeightForm() {
-  const { isLoggedIn, userId, logout } = useAuthStore();
+  const { isLoggedIn, userId } = useAuthStore();
   const navigate = useNavigate();
   const [weight, setWeight] = useState('');
   const [note, setNote] = useState('');
@@ -45,15 +46,7 @@ function WeightForm() {
 
   return (
     <div className="form-container">
-      <nav>
-        <Link to="/">Home</Link> | <Link to="/hello">Hello</Link> | <Link to="/users">Users</Link> |{' '}
-        <Link to="/weight">Weight</Link>
-      </nav>
-      {isLoggedIn && (
-        <button onClick={logout} style={{ marginBottom: '1rem' }}>
-          Logout
-        </button>
-      )}
+      <Navigation />
       <h2>Record Weight</h2>
       <form onSubmit={handleSubmit}>
         <input

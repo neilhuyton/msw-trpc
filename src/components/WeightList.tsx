@@ -1,11 +1,12 @@
 // src/components/WeightList.tsx
 import { useEffect } from 'react';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { trpc } from '../trpc';
 import { useAuthStore } from '../store/authStore';
+import Navigation from './Navigation';
 
 function WeightList() {
-  const { isLoggedIn, logout } = useAuthStore();
+  const { isLoggedIn } = useAuthStore();
   const navigate = useNavigate();
   const {
     data: weights,
@@ -35,16 +36,7 @@ function WeightList() {
 
   return (
     <div className="weight-list">
-      <nav>
-        <Link to="/">Home</Link> | <Link to="/hello">Hello</Link> |{' '}
-        <Link to="/users">Users</Link> | <Link to="/weight">Weight</Link> |{' '}
-        <Link to="/weights">Weights</Link>
-      </nav>
-      {isLoggedIn && (
-        <button onClick={logout} style={{ marginBottom: '1rem' }}>
-          Logout
-        </button>
-      )}
+      <Navigation />
       <h2>Weight Measurements</h2>
       <table>
         <thead>
