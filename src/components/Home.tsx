@@ -3,6 +3,7 @@ import LoginForm from "./LoginForm";
 import Register from "./Register";
 import Navigation from "./Navigation";
 import { useAuthView } from "../hooks/useAuthView";
+import { Button } from "@/components/ui/button";
 
 function Home() {
   const { isLoggedIn, showLogin, switchToRegister, switchToLogin } =

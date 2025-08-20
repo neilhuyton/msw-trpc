@@ -19,7 +19,17 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true,
-    "types": ["vitest/globals", "@testing-library/jest-dom"]
+    "types": ["vitest/globals", "@testing-library/jest-dom"],
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"]
+    }
   },
-  "include": ["src/**/*", "server/**/*", "netlify/**/*", "__mocks__", "__tests__"]
+  "include": [
+    "src/**/*",
+    "server/**/*",
+    "netlify/**/*",
+    "__mocks__",
+    "__tests__"
+  ]
 }
