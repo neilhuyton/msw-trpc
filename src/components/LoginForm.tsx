@@ -6,21 +6,26 @@ import { useAuthStore } from '../store/authStore';
 function LoginForm({ onSwitchToRegister }: { onSwitchToRegister: () => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [message, setMessage] = useState<string | null>(null);
   const { login } = useAuthStore();
 
   const loginMutation = trpc.login.useMutation({
-    onSuccess: () => {
+    onSuccess: (data) => {
+      console.log('Login successful, setting userId:', data.id);
       setEmail('');
       setPassword('');
-      login(); // Update Zustand store
+      login(data.id); // Store userId
+      setMessage('Login successful!');
     },
     onError: (error) => {
       console.error('Login error:', error);
+      setMessage(`Login failed: ${error.message}`);
     },
   });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    console.log('Submitting login with:', { email });
     loginMutation.mutate({ email, password });
   };
 
@@ -46,8 +51,7 @@ function LoginForm({ onSwitchToRegister }: { onSwitchToRegister: () => void }) {
           {loginMutation.isPending ? 'Logging in...' : 'Login'}
         </button>
       </form>
-      {loginMutation.isSuccess && <p>Login successful!</p>}
-      {loginMutation.isError && <p>Login failed: {loginMutation.error.message}</p>}
+      {message && <p>{message}</p>}
       <p>
         Don't have an account?{' '}
         <button type="button" onClick={onSwitchToRegister}>

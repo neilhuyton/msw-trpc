@@ -1,3 +1,4 @@
+// netlify/functions/trpc.ts
 import { fetchRequestHandler } from '@trpc/server/adapters/fetch';
 import type { HandlerEvent, HandlerResponse } from '@netlify/functions';
 import { appRouter } from '../../server/trpc';
@@ -10,7 +11,7 @@ const prisma = new PrismaClient({
       url: process.env.DATABASE_URL,
     },
   },
-  log: ['error'], // Log errors only to reduce noise
+  log: ['error'],
 });
 
 // Handle Prisma client disconnection on process exit
@@ -32,7 +33,7 @@ export const handler = async (event: HandlerEvent): Promise<HandlerResponse> => 
   const corsHeaders = {
     'Access-Control-Allow-Origin': process.env.APP_URL || 'http://localhost:5173',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
   };
 
   // Handle CORS preflight requests
@@ -45,6 +46,9 @@ export const handler = async (event: HandlerEvent): Promise<HandlerResponse> => 
   }
 
   try {
+    const userId = headers['authorization']?.split('Bearer ')[1]; // Extract userId from Authorization header
+    console.log('Extracted userId:', userId); // Debug log
+
     const response = await fetchRequestHandler({
       endpoint: '/trpc',
       req: new Request(url, {
@@ -53,7 +57,7 @@ export const handler = async (event: HandlerEvent): Promise<HandlerResponse> => 
         body: event.httpMethod !== 'GET' && event.body ? event.body : undefined,
       }),
       router: appRouter,
-      createContext: () => ({ prisma }),
+      createContext: () => ({ prisma, userId }),
       onError: ({ error, path }) => {
         console.error(`tRPC error on path "${path}":`, error);
       },
@@ -71,8 +75,5 @@ export const handler = async (event: HandlerEvent): Promise<HandlerResponse> => 
       headers: { 'content-type': 'application/json', ...corsHeaders },
       body: JSON.stringify({ error: 'Internal server error' }),
     };
-  } finally {
-    // Ensure Prisma connection is reused, not closed
-    // No explicit disconnect needed in Netlify functions due to connection pooling
   }
 };

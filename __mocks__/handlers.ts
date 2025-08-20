@@ -1,9 +1,10 @@
+// __mocks__/handlers.ts
 import { http, HttpResponse } from 'msw';
 
 export const handlers = [
   http.get('http://localhost:8888/.netlify/functions/trpc/getUsers', ({ request }) => {
     const url = new URL(request.url);
-    console.log('MSW intercepted:', {
+    console.log('MSW intercepted getUsers:', {
       url: request.url,
       pathname: url.pathname,
       query: url.searchParams.toString(),
@@ -28,12 +29,16 @@ export const handlers = [
     return HttpResponse.json(response, { status: 200 });
   }),
   http.post('http://localhost:8888/.netlify/functions/trpc/*', async ({ request, params }) => {
-    const body = (await request.json()) as { [key: string]: { id?: number; email: string; password: string } };
+    const body = (await request.json()) as {
+      [key: string]: { id?: number; email?: string; password?: string; weightKg?: number; note?: string };
+    };
+    const headers = Object.fromEntries(request.headers.entries());
     console.log('MSW intercepted:', {
       method: request.method,
       url: request.url,
       body,
       params,
+      headers,
     });
 
     const procedure = params[0];
@@ -41,7 +46,7 @@ export const handlers = [
     const id = input?.id ?? 0;
 
     if (procedure === 'register') {
-      if (!input?.email.includes('@')) {
+      if (!input?.email?.includes('@')) {
         return HttpResponse.json(
           [
             {
@@ -56,7 +61,7 @@ export const handlers = [
           { status: 400 }
         );
       }
-      if (input?.password.length < 8) {
+      if (input?.password && input.password.length < 8) {
         return HttpResponse.json(
           [
             {
@@ -111,6 +116,53 @@ export const handlers = [
         ],
         { status: 401 }
       );
+    }
+
+    if (procedure === 'weight.create') {
+      const userId = headers['authorization']?.split('Bearer ')[1];
+      console.log('MSW weight.create userId:', userId);
+      if (!userId) {
+        return HttpResponse.json(
+          [
+            {
+              id,
+              error: {
+                message: 'Unauthorized: User must be logged in',
+                code: -32001,
+                data: { code: 'UNAUTHORIZED', httpStatus: 401, path: 'weight.create' },
+              },
+            },
+          ],
+          { status: 401 }
+        );
+      }
+      if (!input?.weightKg || input.weightKg <= 0) {
+        return HttpResponse.json(
+          [
+            {
+              id,
+              error: {
+                message: 'Weight must be a positive number',
+                code: -32001,
+                data: { code: 'BAD_REQUEST', httpStatus: 400, path: 'weight.create' },
+              },
+            },
+          ],
+          { status: 400 }
+        );
+      }
+      return HttpResponse.json([
+        {
+          id,
+          result: {
+            data: {
+              id: 'weight-id-123',
+              weightKg: input.weightKg,
+              createdAt: new Date().toISOString(),
+            },
+          },
+        },
+      ]);
     }
 
     return HttpResponse.json(

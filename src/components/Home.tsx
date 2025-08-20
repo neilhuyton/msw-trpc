@@ -15,11 +15,12 @@ function Home() {
         <Link to="/">Home</Link> |{' '}
         {isLoggedIn ? (
           <>
-            <Link to="/hello">Hello</Link> | <Link to="/users">Users</Link>
+            <Link to="/hello">Hello</Link> | <Link to="/users">Users</Link> | <Link to="/weight">Weight</Link>
           </>
         ) : (
           <>
-            <span style={{ color: 'gray' }}>Hello</span> | <span style={{ color: 'gray' }}>Users</span>
+            <span style={{ color: 'gray' }}>Hello</span> | <span style={{ color: 'gray' }}>Users</span> |{' '}
+            <span style={{ color: 'gray' }}>Weight</span>
           </>
         )}
       </nav>

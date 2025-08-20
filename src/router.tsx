@@ -6,6 +6,7 @@ import { trpc } from './trpc';
 import Home from './components/Home';
 import Hello from './components/Hello';
 import UserList from './components/UserList';
+import WeightForm from './components/WeightForm';
 import { useAuthStore } from './store/authStore';
 
 // Create tRPC client
@@ -20,8 +21,20 @@ const trpcClient = trpc.createClient({
     httpBatchLink({
       url: import.meta.env.VITE_TRPC_URL || 'http://localhost:8888/.netlify/functions/trpc',
       fetch: async (url, options) => {
-        console.log('tRPC fetching:', { url: url.toString(), options });
-        return fetch(url, { ...options, signal: null });
+        const { userId } = useAuthStore.getState();
+        const headers = {
+          ...options?.headers,
+          ...(userId ? { Authorization: `Bearer ${userId}` } : {}),
+        };
+        console.log('tRPC fetching:', { url: url.toString(), options: { ...options, headers }, signal: options?.signal });
+        // Omit signal entirely to avoid AbortSignal errors
+        const fetchOptions = {
+          ...options,
+          headers,
+          // Explicitly set signal to undefined
+          signal: undefined,
+        };
+        return fetch(url, fetchOptions);
       },
     }),
   ],
@@ -32,7 +45,7 @@ const rootRoute = createRootRoute({
   component: () => (
     <trpc.Provider client={trpcClient} queryClient={queryClient}>
       <QueryClientProvider client={queryClient}>
-        <Outlet /> {/* Use Outlet component directly */}
+        <Outlet />
       </QueryClientProvider>
     </trpc.Provider>
   ),
@@ -68,8 +81,20 @@ const usersRoute = createRoute({
   component: UserList,
 });
 
+const weightRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'weight',
+  beforeLoad: () => {
+    const { isLoggedIn } = useAuthStore.getState();
+    if (!isLoggedIn) {
+      throw redirect({ to: '/' });
+    }
+  },
+  component: WeightForm,
+});
+
 // Create route tree
-const routeTree = rootRoute.addChildren([homeRoute, helloRoute, usersRoute]);
+const routeTree = rootRoute.addChildren([homeRoute, helloRoute, usersRoute, weightRoute]);
 
 // Create router
 export const router = createRouter({ routeTree });
