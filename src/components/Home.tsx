@@ -1,13 +1,12 @@
-import { useState } from 'react';
-import LoginForm from './LoginForm';
-import Register from './Register';
-import { useAuthStore } from '../store/authStore';
-import Navigation from './Navigation';
+// src/components/Home.tsx
+import LoginForm from "./LoginForm";
+import Register from "./Register";
+import Navigation from "./Navigation";
+import { useAuthView } from "../hooks/useAuthView";
 
 function Home() {
-  const [showLogin, setShowLogin] = useState(true);
-  const { isLoggedIn } = useAuthStore();
-  console.log('Home: isLoggedIn=', isLoggedIn); // Debug
+  const { isLoggedIn, showLogin, switchToRegister, switchToLogin } =
+    useAuthView();
 
   return (
     <div>
@@ -20,9 +19,9 @@ function Home() {
       ) : (
         <div>
           {showLogin ? (
-            <LoginForm onSwitchToRegister={() => setShowLogin(false)} />
+            <LoginForm onSwitchToRegister={switchToRegister} />
           ) : (
-            <Register onSwitchToLogin={() => setShowLogin(true)} />
+            <Register onSwitchToLogin={switchToLogin} />
           )}
         </div>
       )}
