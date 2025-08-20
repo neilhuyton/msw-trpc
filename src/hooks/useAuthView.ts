@@ -16,8 +16,6 @@ export const useAuthView = (): UseAuthViewReturn => {
   const switchToRegister = () => setShowLogin(false);
   const switchToLogin = () => setShowLogin(true);
 
-  console.log("useAuthView: isLoggedIn=", isLoggedIn); // Debug
-
   return {
     isLoggedIn,
     showLogin,

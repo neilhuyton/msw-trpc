@@ -25,7 +25,6 @@ export const useLogin = (onSuccess?: () => void): UseLoginReturn => {
 
   const loginMutation = trpc.login.useMutation({
     onSuccess: (data: LoginResponse) => {
-      console.log('Login successful, setting userId:', data.id);
       setEmail('');
       setPassword('');
       login(data.id); // Store userId
@@ -33,14 +32,12 @@ export const useLogin = (onSuccess?: () => void): UseLoginReturn => {
       onSuccess?.();
     },
     onError: (error) => {
-      console.error('Login error:', error);
       setMessage(`Login failed: ${error.message}`);
     },
   });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('Submitting login with:', { email });
     loginMutation.mutate({ email, password });
   };
 

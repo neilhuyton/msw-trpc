@@ -14,8 +14,6 @@ export function useWeightChart() {
     error,
   } = trpc.weight.getWeights.useQuery();
 
-  console.log("useWeightChart: isLoggedIn=", isLoggedIn, "weights=", weights);
-
   // Redirect to home if not logged in
   useEffect(() => {
     if (!isLoggedIn) {

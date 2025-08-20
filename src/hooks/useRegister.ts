@@ -9,21 +9,18 @@ export function useRegister(onSwitchToLogin: () => void) {
   const queryClient = useQueryClient();
   const registerMutation = trpc.register.useMutation({
     onSuccess: () => {
-      console.log("Registration successful");
       alert("Registration successful!");
       setEmail("");
       setPassword("");
       queryClient.invalidateQueries({ queryKey: ["getUsers"] });
     },
     onError: (error) => {
-      console.log("Registration error:", error);
       alert(`Registration failed: ${error.message}`);
     },
   });
 
   const handleRegister = (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Submitting register form:", { email, password });
     registerMutation.mutate({ email, password });
   };
 
@@ -36,7 +33,6 @@ export function useRegister(onSwitchToLogin: () => void) {
   };
 
   const handleSwitchToLogin = () => {
-    console.log("Switching to login");
     onSwitchToLogin();
   };
 

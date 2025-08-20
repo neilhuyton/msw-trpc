@@ -16,11 +16,9 @@ export function useWeightList() {
   const utils = trpc.useUtils();
   const deleteMutation = trpc.weight.delete.useMutation({
     onSuccess: () => {
-      console.log('Delete mutation successful');
       utils.weight.getWeights.invalidate();
     },
     onError: (error) => {
-      console.error('Delete mutation error:', error);
       alert(`Failed to delete weight: ${error.message}`);
     },
   });
@@ -42,13 +40,8 @@ export function useWeightList() {
   };
 
   const handleDelete = (weightId: string) => {
-    console.log('Initiating delete mutation for weightId:', weightId);
-    console.log('Calling window.confirm');
     if (window.confirm('Are you sure you want to delete this weight measurement?')) {
-      console.log('IN HERE');
       deleteMutation.mutate({ weightId });
-    } else {
-      console.log('window.confirm returned false or was cancelled');
     }
   };
 
