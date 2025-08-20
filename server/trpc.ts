@@ -143,6 +143,46 @@ export const appRouter = t.router({
 
         return { id: input.weightId };
       }),
+    setGoal: t.procedure
+      .input(
+        z.object({
+          goalWeightKg: z
+            .number()
+            .positive({ message: "Goal weight must be a positive number" }),
+        })
+      )
+      .mutation(async ({ input, ctx }) => {
+        if (!ctx.userId) {
+          throw new Error("Unauthorized: User must be logged in");
+        }
+
+        const goal = await ctx.prisma.goal.upsert({
+          where: { userId: ctx.userId },
+          update: { goalWeightKg: input.goalWeightKg },
+          create: {
+            userId: ctx.userId,
+            goalWeightKg: input.goalWeightKg,
+            startWeightKg: 0, // Default value to satisfy required field
+          },
+        });
+
+        return { goalWeightKg: goal.goalWeightKg };
+      }),
+    getGoal: t.procedure.query(async ({ ctx }) => {
+      if (!ctx.userId) {
+        throw new Error("Unauthorized: User must be logged in");
+      }
+
+      const goal = await ctx.prisma.goal.findUnique({
+        where: { userId: ctx.userId },
+      });
+
+      if (!goal) {
+        return null; // No goal set yet
+      }
+
+      return { goalWeightKg: goal.goalWeightKg };
+    }),
   }),
 });
 

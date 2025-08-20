@@ -16,6 +16,7 @@ import WeightForm from "./components/WeightForm";
 import WeightList from "./components/WeightList";
 import { useAuthStore } from "./store/authStore";
 import WeightChart from "./components/WeightChart";
+import WeightGoal from './components/WeightGoal'; 
 
 // Create tRPC client
 const queryClient = new QueryClient({
@@ -129,6 +130,18 @@ const weightChartRoute = createRoute({
   component: WeightChart,
 });
 
+const weightGoalRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'weight-goal',
+  beforeLoad: () => {
+    const { isLoggedIn } = useAuthStore.getState();
+    if (!isLoggedIn) {
+      throw redirect({ to: '/' });
+    }
+  },
+  component: WeightGoal,
+});
+
 // Create route tree
 const routeTree = rootRoute.addChildren([
   homeRoute,
@@ -137,6 +150,7 @@ const routeTree = rootRoute.addChildren([
   weightRoute,
   weightsRoute,
   weightChartRoute,
+  weightGoalRoute,
 ]);
 
 // Create router

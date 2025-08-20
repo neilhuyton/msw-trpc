@@ -70,9 +70,38 @@ export const handlers = [
       },
     ]);
   }),
+  http.get('http://localhost:8888/.netlify/functions/trpc/weight.getGoal', ({ request }) => {
+    const headers = Object.fromEntries(request.headers.entries());
+    console.log('MSW intercepted getGoal:', {
+      url: request.url,
+      headers,
+    });
+    const userId = headers['authorization']?.split('Bearer ')[1];
+    if (!userId) {
+      return HttpResponse.json(
+        [
+          {
+            error: {
+              message: 'Unauthorized: User must be logged in',
+              code: -32001,
+              data: { code: 'UNAUTHORIZED', httpStatus: 401, path: 'weight.getGoal' },
+            },
+          },
+        ],
+        { status: 401 }
+      );
+    }
+    return HttpResponse.json([
+      {
+        result: {
+          data: { goalWeightKg: 65.0 },
+        },
+      },
+    ]);
+  }),
   http.post('http://localhost:8888/.netlify/functions/trpc/*', async ({ request, params }) => {
     const body = (await request.json()) as {
-      [key: string]: { id?: number; email?: string; password?: string; weightKg?: number; note?: string; weightId?: string };
+      [key: string]: { id?: number; email?: string; password?: string; weightKg?: number; note?: string; weightId?: string; goalWeightKg?: number };
     };
     const headers = Object.fromEntries(request.headers.entries());
     console.log('MSW intercepted:', {
@@ -263,6 +292,49 @@ export const handlers = [
         ],
         { status: 404 }
       );
+    }
+
+    if (procedure === 'weight.setGoal') {
+      const userId = headers['authorization']?.split('Bearer ')[1];
+      console.log('MSW weight.setGoal userId:', userId);
+      if (!userId) {
+        return HttpResponse.json(
+          [
+            {
+              id,
+              error: {
+                message: 'Unauthorized: User must be logged in',
+                code: -32001,
+                data: { code: 'UNAUTHORIZED', httpStatus: 401, path: 'weight.setGoal' },
+              },
+            },
+          ],
+          { status: 401 }
+        );
+      }
+      if (!input?.goalWeightKg || input.goalWeightKg <= 0) {
+        return HttpResponse.json(
+          [
+            {
+              id,
+              error: {
+                message: 'Goal weight must be a positive number',
+                code: -32001,
+                data: { code: 'BAD_REQUEST', httpStatus: 400, path: 'weight.setGoal' },
+              },
+            },
+          ],
+          { status: 400 }
+        );
+      }
+      return HttpResponse.json([
+        {
+          id,
+          result: {
+            data: { goalWeightKg: input.goalWeightKg },
+          },
+        },
+      ]);
     }
 
     return HttpResponse.json(
