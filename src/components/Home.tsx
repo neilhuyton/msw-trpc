@@ -11,7 +11,7 @@ function Home() {
   return (
     <div>
       <Navigation />
-      <h1>User Management</h1>
+      <h1 className="bg-red-500">User Management</h1>
       {isLoggedIn ? (
         <div>
           <h2>Login successful!</h2>
