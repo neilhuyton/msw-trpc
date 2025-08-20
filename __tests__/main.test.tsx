@@ -1,4 +1,3 @@
-// __tests__/main.test.tsx
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
@@ -84,7 +83,7 @@ describe('main.tsx', () => {
           expect(screen.getByPlaceholderText('Enter your password for login')).toBeInTheDocument();
           expect(screen.getByRole('button', { name: 'Login' })).toBeInTheDocument();
           expect(screen.getByRole('button', { name: 'Sign up' })).toBeInTheDocument();
-          expect(screen.getByText('Home')).toBeInTheDocument();
+          expect(screen.getByText('Weight Tracker')).toBeInTheDocument();
         },
         { timeout: 2000 }
       );

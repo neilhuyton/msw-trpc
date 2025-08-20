@@ -12,9 +12,10 @@ import { trpc } from "./trpc";
 import Home from "./components/Home";
 import WeightForm from "./components/WeightForm";
 import WeightList from "./components/WeightList";
-import { useAuthStore } from "./store/authStore";
 import WeightChart from "./components/WeightChart";
-import WeightGoal from './components/WeightGoal'; 
+import WeightGoal from "./components/WeightGoal";
+import Navigation from "./components/Navigation"; // Import Navigation
+import { useAuthStore } from "./store/authStore";
 
 // Create tRPC client
 const queryClient = new QueryClient({
@@ -46,17 +47,25 @@ const trpcClient = trpc.createClient({
   ],
 });
 
-// Define routes
+// Define root route with Navigation
 const rootRoute = createRootRoute({
   component: () => (
     <trpc.Provider client={trpcClient} queryClient={queryClient}>
       <QueryClientProvider client={queryClient}>
-        <Outlet />
+        <div className="min-h-[100dvh] flex flex-col">
+          <header className="fixed top-0 left-0 right-0 bg-white shadow-sm z-10 px-4 py-2">
+            <Navigation />
+          </header>
+          <main className="flex-1 pt-16 sm:pt-20">
+            <Outlet />
+          </main>
+        </div>
       </QueryClientProvider>
     </trpc.Provider>
   ),
 });
 
+// Define routes
 const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
@@ -101,11 +110,11 @@ const weightChartRoute = createRoute({
 
 const weightGoalRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: 'weight-goal',
+  path: "weight-goal",
   beforeLoad: () => {
     const { isLoggedIn } = useAuthStore.getState();
     if (!isLoggedIn) {
-      throw redirect({ to: '/' });
+      throw redirect({ to: "/" });
     }
   },
   component: WeightGoal,

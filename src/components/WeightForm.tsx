@@ -1,4 +1,4 @@
-import Navigation from './Navigation';
+// src/components/WeightForm.tsx
 import { useWeightForm } from '../hooks/useWeightForm';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,11 +11,6 @@ function WeightForm() {
 
   return (
     <div className="min-h-[100dvh] bg-gray-50 flex flex-col">
-      {/* Fixed Navigation Header */}
-      <header className="fixed top-0 left-0 right-0 bg-white shadow-sm z-10 px-4 py-2">
-        <Navigation />
-      </header>
-      {/* Centered Form */}
       <main className="flex-1 flex items-center justify-center p-4 sm:p-6 lg:p-8 pt-16 sm:pt-20">
         <Card className="w-full max-w-md bg-white shadow-lg mx-auto">
           <CardHeader>

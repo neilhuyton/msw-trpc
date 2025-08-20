@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { trpc } from '../trpc';
 import { useAuthStore } from '../store/authStore';
-import type { TooltipModel } from 'chart.js';
+import type { TooltipItem } from 'chart.js';
 
 // Define the Weight type based on the actual data shape
 interface Weight {
@@ -46,9 +46,13 @@ export function useWeightChart() {
           x: new Date(weight.createdAt),
           y: weight.weightKg,
         })),
-        borderColor: 'rgba(75, 192, 192, 1)',
-        backgroundColor: 'rgba(75, 192, 192, 0.2)',
+        borderColor: '#2563eb', // blue-600
+        backgroundColor: 'rgba(37, 99, 235, 0.2)', // blue-600 with opacity
         tension: 0.1,
+        pointBackgroundColor: '#2563eb',
+        pointBorderColor: '#ffffff',
+        pointHoverBackgroundColor: '#1d4ed8', // blue-700
+        pointHoverBorderColor: '#2563eb',
       },
     ],
   };
@@ -64,24 +68,51 @@ export function useWeightChart() {
         title: {
           display: true,
           text: 'Date',
+          color: '#374151', // gray-700
+          font: {
+            size: 14,
+            weight: 500, // Changed from '500' to 500
+          },
+        },
+        grid: {
+          color: '#e5e7eb', // gray-200
         },
       },
       y: {
         title: {
           display: true,
           text: 'Weight (kg)',
+          color: '#374151', // gray-700
+          font: {
+            size: 14,
+            weight: 500, // Changed from '500' to 500
+          },
         },
         beginAtZero: false,
+        grid: {
+          color: '#e5e7eb', // gray-200
+        },
       },
     },
     plugins: {
       legend: {
         display: true,
+        labels: {
+          color: '#374151', // gray-700
+          font: {
+            size: 14,
+          },
+        },
       },
       tooltip: {
+        backgroundColor: '#1f2937', // gray-800 (matches navigation)
+        titleColor: '#ffffff',
+        bodyColor: '#ffffff',
+        borderColor: '#2563eb', // blue-600
+        borderWidth: 1,
         callbacks: {
-          label: (context: TooltipModel<'line'>) => {
-            const index = context.dataPoints[0].dataIndex;
+          label: (tooltipItem: TooltipItem<'line'>): string => {
+            const index = tooltipItem.dataIndex;
             const weight = sortedWeights[index];
             return `${weight.weightKg} kg${weight.note ? ` (${weight.note})` : ''}`;
           },

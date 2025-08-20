@@ -74,11 +74,11 @@ describe('Home Component with Router', () => {
     await act(async () => {
       await waitFor(
         () => {
+          expect(screen.getByText('User Management')).toBeInTheDocument();
           expect(screen.getByPlaceholderText('Enter your email for login')).toBeInTheDocument();
           expect(screen.getByPlaceholderText('Enter your password for login')).toBeInTheDocument();
           expect(screen.getByRole('button', { name: 'Login' })).toBeInTheDocument();
           expect(screen.getByRole('button', { name: 'Sign up' })).toBeInTheDocument();
-          expect(screen.getByText('Home')).toBeInTheDocument();
           expect(screen.queryByPlaceholderText('Enter your email')).not.toBeInTheDocument();
         },
         { timeout: 2000 }
