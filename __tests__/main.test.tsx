@@ -1,6 +1,6 @@
 // __tests__/main.test.tsx
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
 import { createMemoryHistory } from '@tanstack/history';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -8,7 +8,6 @@ import { trpc } from '../src/trpc';
 import { router } from '../src/router';
 import { server } from '../__mocks__/server';
 import '@testing-library/jest-dom';
-import { http, HttpResponse } from 'msw';
 import { act } from 'react';
 import { useAuthStore } from '../src/store/authStore';
 import { httpBatchLink } from '@trpc/client';

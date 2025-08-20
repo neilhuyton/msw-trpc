@@ -2,7 +2,7 @@
 import { http, HttpResponse } from 'msw';
 
 export const handlers = [
-  http.get('http://localhost:8888/.netlify/functions/trpc/getUsers', ({ request }) => {
+  http.get('http://localhost:8888/.netlify/functions/trpc/getUsers', () => {
     const response = [
       {
         result: {

@@ -1,8 +1,18 @@
 // src/hooks/useWeightChart.ts
-import { useEffect } from "react";
-import { useNavigate } from "@tanstack/react-router";
-import { trpc } from "../trpc";
-import { useAuthStore } from "../store/authStore";
+import { useEffect } from 'react';
+import { useNavigate } from '@tanstack/react-router';
+import { trpc } from '../trpc';
+import { useAuthStore } from '../store/authStore';
+import type { TooltipModel } from 'chart.js';
+
+// Define the Weight type based on the actual data shape
+interface Weight {
+  id: string;
+  weightKg: number;
+  note?: string | null;
+  userId: string;
+  createdAt: string;
+}
 
 export function useWeightChart() {
   const { isLoggedIn } = useAuthStore();
@@ -17,11 +27,11 @@ export function useWeightChart() {
   // Redirect to home if not logged in
   useEffect(() => {
     if (!isLoggedIn) {
-      navigate({ to: "/" });
+      navigate({ to: '/' });
     }
   }, [isLoggedIn, navigate]);
 
-  const sortedWeights = weights
+  const sortedWeights: Weight[] = weights
     ? [...weights].sort(
         (a, b) =>
           new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
@@ -31,13 +41,13 @@ export function useWeightChart() {
   const chartData = {
     datasets: [
       {
-        label: "Weight (kg)",
+        label: 'Weight (kg)',
         data: sortedWeights.map((weight) => ({
           x: new Date(weight.createdAt),
           y: weight.weightKg,
         })),
-        borderColor: "rgba(75, 192, 192, 1)",
-        backgroundColor: "rgba(75, 192, 192, 0.2)",
+        borderColor: 'rgba(75, 192, 192, 1)',
+        backgroundColor: 'rgba(75, 192, 192, 0.2)',
         tension: 0.1,
       },
     ],
@@ -47,19 +57,19 @@ export function useWeightChart() {
     responsive: true,
     scales: {
       x: {
-        type: "time" as const,
+        type: 'time' as const,
         time: {
-          unit: "day" as const,
+          unit: 'day' as const,
         },
         title: {
           display: true,
-          text: "Date",
+          text: 'Date',
         },
       },
       y: {
         title: {
           display: true,
-          text: "Weight (kg)",
+          text: 'Weight (kg)',
         },
         beginAtZero: false,
       },
@@ -70,11 +80,10 @@ export function useWeightChart() {
       },
       tooltip: {
         callbacks: {
-          label: (context: any) => {
-            const weight = sortedWeights[context.dataIndex];
-            return `${weight.weightKg} kg${
-              weight.note ? ` (${weight.note})` : ""
-            }`;
+          label: (context: TooltipModel<'line'>) => {
+            const index = context.dataPoints[0].dataIndex;
+            const weight = sortedWeights[index];
+            return `${weight.weightKg} kg${weight.note ? ` (${weight.note})` : ''}`;
           },
         },
       },

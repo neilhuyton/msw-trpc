@@ -7,14 +7,6 @@ test.describe("Weight List Functionality", () => {
     await page.context().addInitScript(() => {
       window.confirm = () => true;
     });
-
-    await page.evaluate(() => {
-      // Verify window.confirm is mocked (no log)
-    });
-
-    page.on("request", (request) => {
-      // Log network requests removed
-    });
   });
 
   test("should display weight measurements when logged in", async ({ page }) => {
