@@ -3,12 +3,6 @@ import { http, HttpResponse } from 'msw';
 
 export const handlers = [
   http.get('http://localhost:8888/.netlify/functions/trpc/getUsers', ({ request }) => {
-    const url = new URL(request.url);
-    console.log('MSW intercepted getUsers:', {
-      url: request.url,
-      pathname: url.pathname,
-      query: url.searchParams.toString(),
-    });
     const response = [
       {
         result: {
@@ -25,15 +19,10 @@ export const handlers = [
         },
       },
     ];
-    console.log('MSW responding with:', response);
     return HttpResponse.json(response, { status: 200 });
   }),
   http.get('http://localhost:8888/.netlify/functions/trpc/weight.getWeights', ({ request }) => {
     const headers = Object.fromEntries(request.headers.entries());
-    console.log('MSW intercepted getWeights:', {
-      url: request.url,
-      headers,
-    });
     const userId = headers['authorization']?.split('Bearer ')[1];
     if (!userId) {
       return HttpResponse.json(
@@ -72,10 +61,6 @@ export const handlers = [
   }),
   http.get('http://localhost:8888/.netlify/functions/trpc/weight.getGoal', ({ request }) => {
     const headers = Object.fromEntries(request.headers.entries());
-    console.log('MSW intercepted getGoal:', {
-      url: request.url,
-      headers,
-    });
     const userId = headers['authorization']?.split('Bearer ')[1];
     if (!userId) {
       return HttpResponse.json(
@@ -104,13 +89,6 @@ export const handlers = [
       [key: string]: { id?: number; email?: string; password?: string; weightKg?: number; note?: string; weightId?: string; goalWeightKg?: number };
     };
     const headers = Object.fromEntries(request.headers.entries());
-    console.log('MSW intercepted:', {
-      method: request.method,
-      url: request.url,
-      body,
-      params,
-      headers,
-    });
 
     const procedure = params[0];
     const input = body['0'];
@@ -191,7 +169,6 @@ export const handlers = [
 
     if (procedure === 'weight.create') {
       const userId = headers['authorization']?.split('Bearer ')[1];
-      console.log('MSW weight.create userId:', userId);
       if (!userId) {
         return HttpResponse.json(
           [
@@ -238,7 +215,6 @@ export const handlers = [
 
     if (procedure === 'weight.delete') {
       const userId = headers['authorization']?.split('Bearer ')[1];
-      console.log('MSW weight.delete userId:', userId);
       if (!userId) {
         return HttpResponse.json(
           [
@@ -296,7 +272,6 @@ export const handlers = [
 
     if (procedure === 'weight.setGoal') {
       const userId = headers['authorization']?.split('Bearer ')[1];
-      console.log('MSW weight.setGoal userId:', userId);
       if (!userId) {
         return HttpResponse.json(
           [

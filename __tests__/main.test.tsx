@@ -26,7 +26,6 @@ describe('main.tsx', () => {
       httpBatchLink({
         url: 'http://localhost:8888/.netlify/functions/trpc',
         fetch: async (input: RequestInfo | URL, options?: RequestInit) => {
-          console.log('tRPC fetching:', { url: input.toString(), options });
           return fetch(input, { ...options, signal: options?.signal ?? null });
         },
       }),
@@ -87,68 +86,6 @@ describe('main.tsx', () => {
           expect(screen.getByRole('button', { name: 'Login' })).toBeInTheDocument();
           expect(screen.getByRole('button', { name: 'Sign up' })).toBeInTheDocument();
           expect(screen.getByText('Home')).toBeInTheDocument();
-        },
-        { timeout: 2000 }
-      );
-    });
-
-    document.body.removeChild(mockRootElement);
-  });
-
-  it('navigates to users route and displays user list when logged in', async () => {
-    await act(async () => {
-      useAuthStore.setState({ isLoggedIn: true });
-    });
-
-    server.use(
-      http.get('http://localhost:8888/.netlify/functions/trpc/getUsers', () => {
-        return HttpResponse.json([
-          {
-            result: {
-              data: [
-                { id: '1', email: 'user1@example.com' },
-                { id: '2', email: 'user2@example.com' },
-              ],
-            },
-          },
-        ]);
-      })
-    );
-
-    const { mockRootElement } = await setup('/');
-
-    await act(async () => {
-      await waitFor(() => {
-        expect(screen.getByText('Users')).toBeInTheDocument();
-      });
-    });
-
-    await act(async () => {
-      fireEvent.click(screen.getByText('Users'));
-    });
-
-    await act(async () => {
-      await waitFor(
-        () => {
-          expect(screen.getByText('User List')).toBeInTheDocument();
-          expect(screen.getByText('user1@example.com')).toBeInTheDocument();
-          expect(screen.getByText('user2@example.com')).toBeInTheDocument();
-        },
-        { timeout: 2000 }
-      );
-    });
-
-    document.body.removeChild(mockRootElement);
-  });
-
-  it('redirects to home when accessing users route while not logged in', async () => {
-    const { history, mockRootElement } = await setup('/users');
-
-    await act(async () => {
-      await waitFor(
-        () => {
-          expect(history.location.pathname).toBe('/');
-          expect(screen.getByPlaceholderText('Enter your email for login')).toBeInTheDocument();
         },
         { timeout: 2000 }
       );

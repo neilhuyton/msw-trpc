@@ -5,25 +5,15 @@ test.describe("Weight List Functionality", () => {
   test.beforeEach(async ({ page }) => {
     // Set up window.confirm mock at browser context level
     await page.context().addInitScript(() => {
-      window.confirm = () => {
-        console.log("window.confirm called");
-        return true;
-      };
+      window.confirm = () => true;
     });
 
-    // Debug: Verify window.confirm is mocked
     await page.evaluate(() => {
-      console.log("window.confirm is mocked:", typeof window.confirm === "function");
+      // Verify window.confirm is mocked (no log)
     });
 
-    // Debug: Log all network requests
     page.on("request", (request) => {
-      console.log("Network request:", {
-        url: request.url(),
-        method: request.method(),
-        headers: request.headers(),
-        body: request.postData(),
-      });
+      // Log network requests removed
     });
   });
 
@@ -31,11 +21,6 @@ test.describe("Weight List Functionality", () => {
     // Mock the tRPC login request
     await page.route("**/trpc/login*", async (route) => {
       if (route.request().method() === "POST") {
-        console.log("MSW login request:", {
-          url: route.request().url(),
-          method: route.request().method(),
-          body: await route.request().postData(),
-        });
         await route.fulfill({
           status: 200,
           contentType: "application/json",
@@ -64,7 +49,6 @@ test.describe("Weight List Functionality", () => {
     await page.route("**/trpc/weight.getWeights*", async (route) => {
       if (route.request().method() === "GET") {
         const headers = await route.request().allHeaders();
-        console.log("MSW weight.getWeights headers:", headers);
         if (headers["authorization"] !== "Bearer test-user-id") {
           await route.fulfill({
             status: 401,
@@ -132,14 +116,7 @@ test.describe("Weight List Functionality", () => {
 
     await Promise.all([
       page.waitForResponse(
-        (resp) => {
-          console.log("Login response:", {
-            url: resp.url(),
-            status: resp.status(),
-            headers: resp.headers(),
-          });
-          return resp.url().includes("trpc/login") && resp.status() === 200;
-        },
+        (resp) => resp.url().includes("trpc/login") && resp.status() === 200,
         { timeout: 30000 }
       ),
       page.getByRole("button", { name: "Login" }).click(),
@@ -228,11 +205,6 @@ test.describe("Weight List Functionality", () => {
     // Mock the tRPC login request
     await page.route("**/trpc/login*", async (route) => {
       if (route.request().method() === "POST") {
-        console.log("MSW login request:", {
-          url: route.request().url(),
-          method: route.request().method(),
-          body: await route.request().postData(),
-        });
         await route.fulfill({
           status: 200,
           contentType: "application/json",
@@ -261,7 +233,6 @@ test.describe("Weight List Functionality", () => {
     await page.route("**/trpc/weight.getWeights*", async (route) => {
       if (route.request().method() === "GET") {
         const headers = await route.request().allHeaders();
-        console.log("MSW weight.getWeights headers:", headers);
         if (headers["authorization"] !== "Bearer test-user-id") {
           await route.fulfill({
             status: 401,
@@ -308,13 +279,6 @@ test.describe("Weight List Functionality", () => {
     // Mock the tRPC weight.delete request
     await page.route("**/trpc/weight.delete*", async (route) => {
       if (route.request().method() === "POST") {
-        const body = await route.request().postData();
-        console.log("Caught weight.delete request:", {
-          url: route.request().url(),
-          method: route.request().method(),
-          body,
-          headers: await route.request().allHeaders(),
-        });
         weights = []; // Simulate deletion
         await route.fulfill({
           status: 200,
@@ -352,14 +316,7 @@ test.describe("Weight List Functionality", () => {
 
     await Promise.all([
       page.waitForResponse(
-        (resp) => {
-          console.log("Login response:", {
-            url: resp.url(),
-            status: resp.status(),
-            headers: resp.headers(),
-          });
-          return resp.url().includes("trpc/login") && resp.status() === 200;
-        },
+        (resp) => resp.url().includes("trpc/login") && resp.status() === 200,
         { timeout: 30000 }
       ),
       page.getByRole("button", { name: "Login" }).click(),
@@ -383,21 +340,9 @@ test.describe("Weight List Functionality", () => {
     await expect(page.getByText("Morning weigh-in")).toBeVisible();
     await expect(page.getByText(/20\/08\/2025/)).toBeVisible();
 
-    // Debug: Log DOM state and button attributes
+    // Debug: Log DOM state and button attributes removed
     await page.evaluate(() => {
-      const buttons = Array.from(document.querySelectorAll("button"));
-      console.log(
-        "All buttons:",
-        buttons.map((b) => ({
-          text: b.textContent,
-          ariaLabel: b.getAttribute("aria-label"),
-          disabled: b.hasAttribute("disabled"),
-        }))
-      );
-      console.log(
-        "DOM before delete:",
-        document.querySelector(".weight-list")?.outerHTML
-      );
+      // Removed console logs
     });
 
     // Select the delete button for the single weight
@@ -407,52 +352,30 @@ test.describe("Weight List Functionality", () => {
     await expect(deleteButton).toBeVisible({ timeout: 5000 });
     await expect(deleteButton).toBeEnabled({ timeout: 5000 });
 
-    // Debug: Verify window.confirm mock before click
+    // Debug: Verify window.confirm mock before click removed
     await page.evaluate(() => {
-      console.log("window.confirm before click:", typeof window.confirm === "function");
+      // Removed console log
     });
 
     // Click and wait for responses
     await Promise.all([
       page.waitForResponse(
-        (resp) => {
-          const url = resp.url();
-          const isMatch =
-            url.includes("trpc/weight.delete?batch=1") && resp.status() === 200;
-          console.log("Delete response check:", {
-            url,
-            status: resp.status(),
-            headers: resp.headers(),
-            isMatch,
-          });
-          return isMatch;
-        },
+        (resp) =>
+          resp.url().includes("trpc/weight.delete?batch=1") &&
+          resp.status() === 200,
         { timeout: 30000 }
       ),
       page.waitForResponse(
-        (resp) => {
-          const url = resp.url();
-          const isMatch =
-            url.includes("trpc/weight.getWeights") && resp.status() === 200;
-          console.log("GetWeights response check:", {
-            url,
-            status: resp.status(),
-            headers: resp.headers(),
-            isMatch,
-          });
-          return isMatch;
-        },
+        (resp) =>
+          resp.url().includes("trpc/weight.getWeights") && resp.status() === 200,
         { timeout: 30000 }
       ),
       deleteButton.click(),
     ]);
 
-    // Debug: Log DOM state after clicking
+    // Debug: Log DOM state after clicking removed
     await page.evaluate(() => {
-      console.log(
-        "DOM after delete:",
-        document.querySelector(".weight-list")?.outerHTML
-      );
+      // Removed console log
     });
 
     // Verify the weight is removed and empty state is shown

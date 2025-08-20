@@ -17,7 +17,6 @@ export function useWeightChart() {
   // Redirect to home if not logged in
   useEffect(() => {
     if (!isLoggedIn) {
-      console.log("useWeightChart: Redirecting to /");
       navigate({ to: "/" });
     }
   }, [isLoggedIn, navigate]);
@@ -81,8 +80,6 @@ export function useWeightChart() {
       },
     },
   };
-
-  console.log("useWeightChart: Prepared chart with weights=", sortedWeights);
 
   return {
     weights: sortedWeights,

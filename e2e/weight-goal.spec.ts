@@ -8,11 +8,6 @@ test.describe("Weight Goal Functionality", () => {
     // Mock the tRPC login request
     await page.route("**/trpc/login**", async (route) => {
       if (route.request().method() === "POST") {
-        console.log("MSW login request:", {
-          url: route.request().url(),
-          method: route.request().method(),
-          body: await route.request().postData(),
-        });
         await route.fulfill({
           status: 200,
           contentType: "application/json",
@@ -41,7 +36,6 @@ test.describe("Weight Goal Functionality", () => {
     await page.route("**/trpc/weight.getGoal**", async (route) => {
       if (route.request().method() === "GET") {
         const headers = await route.request().allHeaders();
-        console.log("MSW weight.getGoal headers:", headers);
         if (headers["authorization"] !== "Bearer test-user-id") {
           await route.fulfill({
             status: 401,
@@ -92,7 +86,6 @@ test.describe("Weight Goal Functionality", () => {
       if (route.request().method() === "POST") {
         const headers = await route.request().allHeaders();
         const body = await route.request().postData();
-        console.log("MSW weight.setGoal request:", { headers, body });
         if (headers["authorization"] !== "Bearer test-user-id") {
           await route.fulfill({
             status: 401,

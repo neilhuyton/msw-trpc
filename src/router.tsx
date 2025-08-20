@@ -10,8 +10,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { httpBatchLink } from "@trpc/client";
 import { trpc } from "./trpc";
 import Home from "./components/Home";
-import Hello from "./components/Hello";
-import UserList from "./components/UserList";
 import WeightForm from "./components/WeightForm";
 import WeightList from "./components/WeightList";
 import { useAuthStore } from "./store/authStore";
@@ -37,11 +35,6 @@ const trpcClient = trpc.createClient({
           ...options?.headers,
           ...(userId ? { Authorization: `Bearer ${userId}` } : {}),
         };
-        console.log("tRPC fetching:", {
-          url: url.toString(),
-          options: { ...options, headers },
-          signal: options?.signal,
-        });
         const fetchOptions = {
           ...options,
           headers,
@@ -68,30 +61,6 @@ const homeRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/",
   component: Home,
-});
-
-const helloRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "hello",
-  beforeLoad: () => {
-    const { isLoggedIn } = useAuthStore.getState();
-    if (!isLoggedIn) {
-      throw redirect({ to: "/" });
-    }
-  },
-  component: Hello,
-});
-
-const usersRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: "users",
-  beforeLoad: () => {
-    const { isLoggedIn } = useAuthStore.getState();
-    if (!isLoggedIn) {
-      throw redirect({ to: "/" });
-    }
-  },
-  component: UserList,
 });
 
 const weightRoute = createRoute({
@@ -145,8 +114,6 @@ const weightGoalRoute = createRoute({
 // Create route tree
 const routeTree = rootRoute.addChildren([
   homeRoute,
-  helloRoute,
-  usersRoute,
   weightRoute,
   weightsRoute,
   weightChartRoute,

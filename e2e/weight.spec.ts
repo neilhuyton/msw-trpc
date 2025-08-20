@@ -30,7 +30,6 @@ test.describe('Weight Form Functionality', () => {
     await page.route('**/trpc/weight.create**', async (route) => {
       if (route.request().method() === 'POST') {
         const headers = await route.request().allHeaders();
-        console.log('MSW weight.create headers:', headers); // Debug log
         if (headers['authorization'] !== 'Bearer test-user-id') {
           await route.fulfill({
             status: 401,

@@ -149,7 +149,6 @@ describe('WeightList Component', () => {
           );
         }
         if (input?.weightId === '1') {
-          console.log('MSW: Deleting weight with id 1');
           weights = weights.filter((w) => w.id !== '1');
           return HttpResponse.json([
             {

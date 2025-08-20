@@ -23,7 +23,6 @@ describe('LoginForm Component', () => {
         httpBatchLink({
           url: 'http://localhost:8888/.netlify/functions/trpc',
           fetch: async (url, options) => {
-            console.log('tRPC fetching:', { url: url.toString(), options });
             return fetch(url, { ...options, signal: null });
           },
         }),
@@ -57,7 +56,6 @@ describe('LoginForm Component', () => {
     server.use(
       http.post('http://localhost:8888/.netlify/functions/trpc/:procedure', async ({ request, params }) => {
         const body = (await request.json()) as { [key: string]: { id?: number; email: string; password: string } };
-        console.log('MSW intercepted:', { method: request.method, url: request.url, body, params });
         const input = body['0'];
         const id = input?.id ?? 0;
         if (
@@ -112,7 +110,6 @@ describe('LoginForm Component', () => {
     server.use(
       http.post('http://localhost:8888/.netlify/functions/trpc/:procedure', async ({ request, params }) => {
         const body = (await request.json()) as { [key: string]: { id?: number; email: string; password: string } };
-        console.log('MSW intercepted:', { method: request.method, url: request.url, body, params });
         const input = body['0'];
         const id = input?.id ?? 0;
         if (params.procedure === 'login') {

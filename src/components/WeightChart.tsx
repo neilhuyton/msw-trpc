@@ -21,11 +21,9 @@ function WeightChart() {
   const { weights, isLoading, isError, error, chartData, chartOptions } = useWeightChart();
 
   if (isLoading) {
-    console.log('WeightChart: Loading weights...');
     return <div>Loading weights...</div>;
   }
   if (isError) {
-    console.log('WeightChart: Error=', error?.message);
     return <div>Error: {error?.message}</div>;
   }
 

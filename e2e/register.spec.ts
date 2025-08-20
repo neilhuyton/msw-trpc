@@ -4,7 +4,6 @@ import { test, expect } from '@playwright/test';
 test.describe('Register Functionality', () => {
   test('should register successfully with valid credentials', async ({ page }) => {
     await page.route('**/trpc/register**', async (route) => {
-      console.log('Intercepted route:', route.request().url(), route.request().method());
       if (route.request().method() === 'POST') {
         await route.fulfill({
           status: 200,
@@ -50,7 +49,6 @@ test.describe('Register Functionality', () => {
     await Promise.all([
       page.waitForResponse(
         (resp) => {
-          console.log('Response intercepted:', resp.url(), resp.request().method());
           return resp.request().method() === 'POST' && resp.url().includes('trpc');
         },
         { timeout: 20000 }
@@ -63,7 +61,6 @@ test.describe('Register Functionality', () => {
 
   test('should display error message with invalid email', async ({ page }) => {
     await page.route('**/trpc/register**', async (route) => {
-      console.log('Intercepted route:', route.request().url(), route.request().method());
       if (route.request().method() === 'POST') {
         await route.fulfill({
           status: 400,
@@ -111,19 +108,15 @@ test.describe('Register Functionality', () => {
       const emailInput = form?.querySelector('input[type="email"]') as HTMLInputElement;
       const passwordInput = form?.querySelector('input[type="password"]') as HTMLInputElement;
       if (form && emailInput && passwordInput) {
-        console.log('Form found, disabling validation');
         emailInput.removeAttribute('required');
         emailInput.setAttribute('type', 'text'); // Change to text to avoid email validation
         passwordInput.removeAttribute('required');
-      } else {
-        console.log('Form or inputs not found');
       }
     });
 
     await Promise.all([
       page.waitForResponse(
         (resp) => {
-          console.log('Response intercepted:', resp.url(), resp.request().method());
           return resp.request().method() === 'POST' && resp.url().includes('trpc');
         },
         { timeout: 20000 }
@@ -140,7 +133,6 @@ test.describe('Register Functionality', () => {
 
   test('should display error message with short password', async ({ page }) => {
     await page.route('**/trpc/register**', async (route) => {
-      console.log('Intercepted route:', route.request().url(), route.request().method());
       if (route.request().method() === 'POST') {
         await route.fulfill({
           status: 400,
@@ -185,7 +177,6 @@ test.describe('Register Functionality', () => {
     await Promise.all([
       page.waitForResponse(
         (resp) => {
-          console.log('Response intercepted:', resp.url(), resp.request().method());
           return resp.request().method() === 'POST' && resp.url().includes('trpc');
         },
         { timeout: 20000 }

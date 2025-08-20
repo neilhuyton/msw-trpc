@@ -4,7 +4,6 @@ import { useAuthStore } from '../store/authStore';
 
 function Navigation() {
   const { isLoggedIn, logout } = useAuthStore();
-  console.log('Navigation: isLoggedIn=', isLoggedIn); // Debug
 
   return (
     <div>

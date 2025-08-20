@@ -26,7 +26,6 @@ describe('Home Component with Router', () => {
       httpBatchLink({
         url: 'http://localhost:8888/.netlify/functions/trpc',
         fetch: async (input: RequestInfo | URL, options?: RequestInit) => {
-          console.log('tRPC fetching:', { url: input.toString(), options });
           return fetch(input, { ...options, signal: options?.signal ?? null });
         },
       }),
@@ -117,7 +116,6 @@ describe('Home Component with Router', () => {
     server.use(
       http.post('http://localhost:8888/.netlify/functions/trpc/*', async ({ request, params }) => {
         const body = (await request.json()) as { [key: string]: { id?: number; email: string; password: string } };
-        console.log('MSW intercepted:', { method: request.method, url: request.url, body, params });
         const input = body['0'];
         const id = input?.id ?? 0;
         if (params[0] === 'register' && input?.email === 'newuser@example.com') {
@@ -189,7 +187,6 @@ describe('Home Component with Router', () => {
     server.use(
       http.post('http://localhost:8888/.netlify/functions/trpc/*', async ({ request, params }) => {
         const body = (await request.json()) as { [key: string]: { id?: number; email: string; password: string } };
-        console.log('MSW intercepted:', { method: request.method, url: request.url, body, params });
         const input = body['0'];
         const id = input?.id ?? 0;
         if (
@@ -256,7 +253,6 @@ describe('Home Component with Router', () => {
     server.use(
       http.post('http://localhost:8888/.netlify/functions/trpc/*', async ({ request, params }) => {
         const body = (await request.json()) as { [key: string]: { id?: number; email: string; password: string } };
-        console.log('MSW intercepted:', { method: request.method, url: request.url, body, params });
         const input = body['0'];
         const id = input?.id ?? 0;
         if (params[0] === 'login') {
@@ -312,56 +308,6 @@ describe('Home Component with Router', () => {
       await waitFor(
         () => {
           expect(screen.getByText(/Login failed:.*Invalid email or password/i)).toBeInTheDocument();
-        },
-        { timeout: 2000 }
-      );
-    });
-  });
-
-  it('redirects to home when accessing protected route while not logged in', async () => {
-    const { history } = await setup('/users');
-
-    await act(async () => {
-      await waitFor(
-        () => {
-          expect(history.location.pathname).toBe('/');
-          expect(screen.getByPlaceholderText('Enter your email for login')).toBeInTheDocument();
-        },
-        { timeout: 2000 }
-      );
-    });
-  });
-
-  it('displays user list when logged in', async () => {
-    await act(async () => {
-      useAuthStore.setState({ isLoggedIn: true });
-    });
-
-    server.use(
-      http.get('http://localhost:8888/.netlify/functions/trpc/getUsers', () => {
-        return HttpResponse.json([
-          {
-            result: {
-              data: [
-                { id: '1', email: 'user1@example.com' },
-                { id: '2', email: 'user2@example.com' },
-              ],
-            },
-          },
-        ]);
-      })
-    );
-
-    const { history } = await setup('/users');
-
-    await act(async () => {
-      await waitFor(
-        () => {
-          expect(history.location.pathname).toBe('/users');
-          expect(screen.getByText('User List')).toBeInTheDocument();
-          expect(screen.getByText('user1@example.com')).toBeInTheDocument();
-          expect(screen.getByText('user2@example.com')).toBeInTheDocument();
-          expect(screen.getByRole('button', { name: 'Logout' })).toBeInTheDocument();
         },
         { timeout: 2000 }
       );

@@ -4,11 +4,6 @@ import { http, HttpResponse } from 'msw';
 export const handlers = [
   http.get('http://localhost:8888/.netlify/functions/trpc/getUsers', ({ request }) => {
     const url = new URL(request.url);
-    console.log('MSW intercepted:', {
-      url: request.url,
-      pathname: url.pathname,
-      query: url.searchParams.toString(),
-    });
     const response = [
       {
         result: {
@@ -29,13 +24,6 @@ export const handlers = [
   }),
   http.post('http://localhost:8888/.netlify/functions/trpc/*', async ({ request, params }) => {
     const body = await request.json();
-    console.log('MSW intercepted:', {
-      method: request.method,
-      url: request.url,
-      body,
-      params,
-    });
-
     const procedure = params[0];
     // Assert body as an array of objects with expected shape
     if (!body || !Array.isArray(body) || !body[0]) {

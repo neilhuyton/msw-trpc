@@ -3,11 +3,6 @@ import type { HandlerEvent, HandlerResponse } from '@netlify/functions';
 import { appRouter } from '../../server/trpc';
 import { PrismaClient } from '@prisma/client';
 
-// Define the expected tRPC request body structure
-interface TRPCRequestBody {
-  json?: Array<{ params?: Record<string, any> }>;
-}
-
 // Create a single PrismaClient instance with connection pooling optimized
 const prisma = new PrismaClient({
   datasources: {
@@ -56,8 +51,6 @@ export const handler = async (event: HandlerEvent): Promise<HandlerResponse> => 
 
   try {
     const userId = headers['authorization']?.split('Bearer ')[1];
-    console.log('Extracted userId:', userId);
-
     const response = await fetchRequestHandler({
       endpoint: '/trpc',
       req: new Request(url, {
