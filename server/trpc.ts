@@ -90,6 +90,16 @@ export const appRouter = t.router({
 
         return { id: weight.id, weightKg: weight.weightKg, createdAt: weight.createdAt };
       }),
+    getWeights: t.procedure.query(async ({ ctx }) => {
+      if (!ctx.userId) {
+        throw new Error('Unauthorized: User must be logged in');
+      }
+
+      return ctx.prisma.weightMeasurement.findMany({
+        where: { userId: ctx.userId },
+        orderBy: { createdAt: 'desc' },
+      });
+    }),
   }),
 });
 

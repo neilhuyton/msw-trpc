@@ -7,6 +7,7 @@ import Home from './components/Home';
 import Hello from './components/Hello';
 import UserList from './components/UserList';
 import WeightForm from './components/WeightForm';
+import WeightList from './components/WeightList';
 import { useAuthStore } from './store/authStore';
 
 // Create tRPC client
@@ -27,11 +28,9 @@ const trpcClient = trpc.createClient({
           ...(userId ? { Authorization: `Bearer ${userId}` } : {}),
         };
         console.log('tRPC fetching:', { url: url.toString(), options: { ...options, headers }, signal: options?.signal });
-        // Omit signal entirely to avoid AbortSignal errors
         const fetchOptions = {
           ...options,
           headers,
-          // Explicitly set signal to undefined
           signal: undefined,
         };
         return fetch(url, fetchOptions);
@@ -93,8 +92,20 @@ const weightRoute = createRoute({
   component: WeightForm,
 });
 
+const weightsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'weights',
+  beforeLoad: () => {
+    const { isLoggedIn } = useAuthStore.getState();
+    if (!isLoggedIn) {
+      throw redirect({ to: '/' });
+    }
+  },
+  component: WeightList,
+});
+
 // Create route tree
-const routeTree = rootRoute.addChildren([homeRoute, helloRoute, usersRoute, weightRoute]);
+const routeTree = rootRoute.addChildren([homeRoute, helloRoute, usersRoute, weightRoute, weightsRoute]);
 
 // Create router
 export const router = createRouter({ routeTree });

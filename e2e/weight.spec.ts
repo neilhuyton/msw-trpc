@@ -85,7 +85,7 @@ test.describe('Weight Form Functionality', () => {
     await expect(page.getByRole('button', { name: 'Logout' })).toBeVisible({ timeout: 20000 });
 
     // Navigate to the weight form
-    await page.getByRole('link', { name: 'Weight' }).click();
+    await page.getByRole('link', { name: 'Weight', exact: true }).click();
     await expect(page.getByPlaceholder('Enter your weight (kg)')).toBeVisible({ timeout: 5000 });
 
     // Fill in the weight form
