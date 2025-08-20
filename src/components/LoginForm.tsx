@@ -1,33 +1,12 @@
 // src/components/LoginForm.tsx
-import { useState } from 'react';
-import { trpc } from '../trpc';
-import { useAuthStore } from '../store/authStore';
+import { useLogin } from '../hooks/useLogin';
 
-function LoginForm({ onSwitchToRegister }: { onSwitchToRegister: () => void }) {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [message, setMessage] = useState<string | null>(null);
-  const { login } = useAuthStore();
+interface LoginFormProps {
+  onSwitchToRegister: () => void;
+}
 
-  const loginMutation = trpc.login.useMutation({
-    onSuccess: (data) => {
-      console.log('Login successful, setting userId:', data.id);
-      setEmail('');
-      setPassword('');
-      login(data.id); // Store userId
-      setMessage('Login successful!');
-    },
-    onError: (error) => {
-      console.error('Login error:', error);
-      setMessage(`Login failed: ${error.message}`);
-    },
-  });
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    console.log('Submitting login with:', { email });
-    loginMutation.mutate({ email, password });
-  };
+function LoginForm({ onSwitchToRegister }: LoginFormProps) {
+  const { email, password, message, isPending, setEmail, setPassword, handleSubmit } = useLogin();
 
   return (
     <div>
@@ -47,8 +26,8 @@ function LoginForm({ onSwitchToRegister }: { onSwitchToRegister: () => void }) {
           placeholder="Enter your password for login"
           required
         />
-        <button type="submit" disabled={loginMutation.isPending}>
-          {loginMutation.isPending ? 'Logging in...' : 'Login'}
+        <button type="submit" disabled={isPending}>
+          {isPending ? 'Logging in...' : 'Login'}
         </button>
       </form>
       {message && <p>{message}</p>}
