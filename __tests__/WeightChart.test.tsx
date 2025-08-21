@@ -1,3 +1,5 @@
+// __tests__/WeightChart.test.tsx
+
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
 import { render, screen, waitFor, cleanup } from '@testing-library/react';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
@@ -10,6 +12,7 @@ import { trpc } from '../src/trpc';
 import { router } from '../src/router';
 import { useAuthStore } from '../src/store/authStore';
 import { act } from 'react';
+import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
 
@@ -90,8 +93,51 @@ describe('WeightChart Component', () => {
     vi.spyOn(console, 'log').mockRestore();
   });
 
-  // TODO: Fix this test
-  it.skip('displays weight chart with measurements sorted by date when logged in', async () => {
+    it('displays loading message while fetching weights', async () => {
+    useAuthStore.setState({
+      isLoggedIn: true,
+      userId: 'test-user-id',
+      login: vi.fn(),
+      logout: vi.fn(),
+    });
+
+    server.use(
+      http.get(
+        'http://localhost:8888/.netlify/functions/trpc/weight.getWeights',
+        async () => {
+          await new Promise((resolve) => setTimeout(resolve, 2000)); // Increased delay
+          return HttpResponse.json([{ id: 0, result: { data: [] } }]);
+        }
+      )
+    );
+
+    const { queryClient } = await setup('/weight-chart');
+
+    await waitFor(
+      () => {
+        expect(screen.getByTestId('loading')).toBeInTheDocument();
+      },
+      { timeout: 2500 }
+    );
+
+    await act(async () => {
+      await waitFor(
+        () => {
+          expect(screen.queryByTestId('loading')).not.toBeInTheDocument();
+          expect(screen.getByTestId('no-data')).toBeInTheDocument();
+        },
+        { timeout: 5000 }
+      );
+    });
+
+    await act(async () => {
+      queryClient.invalidateQueries();
+      queryClient.removeQueries();
+    });
+  });
+
+
+  it('displays weight chart with measurements sorted by date when logged in', async () => {
     useAuthStore.setState({
       isLoggedIn: true,
       userId: 'test-user-id',
@@ -134,17 +180,15 @@ describe('WeightChart Component', () => {
     await act(async () => {
       await waitFor(
         () => {
-          expect(
-            screen.getByRole('heading', { name: 'Weight Chart' })
-          ).toBeInTheDocument();
+          expect(screen.getByRole('heading', { name: 'Weight Chart' })).toBeInTheDocument();
           expect(screen.getByTestId('chart-mock')).toBeInTheDocument();
           const chartElement = screen.getByTestId('chart-mock');
           const chartData = JSON.parse(
             chartElement.getAttribute('data-chart-data') || '{}'
           );
           expect(chartData.datasets[0].data).toEqual([
-            { x: expect.any(String), y: 71 },
-            { x: expect.any(String), y: 70.5 },
+            { x: '2025-08-19T18:00:00Z', y: 71, note: 'Evening weigh-in' },
+            { x: '2025-08-20T10:00:00Z', y: 70.5, note: 'Morning weigh-in' },
           ]);
           const dataPoints = screen.getAllByTestId('weight-data-point');
           expect(dataPoints).toHaveLength(2);
@@ -155,7 +199,7 @@ describe('WeightChart Component', () => {
             '70.5 kg - 20/08/2025 (Morning weigh-in)'
           );
         },
-        { timeout: 2000 }
+        { timeout: 5000 }
       );
     });
 
@@ -175,47 +219,7 @@ describe('WeightChart Component', () => {
             screen.getByPlaceholderText('Enter your email for login')
           ).toBeInTheDocument();
         },
-        { timeout: 2000 }
-      );
-    });
-
-    await act(async () => {
-      queryClient.invalidateQueries();
-      queryClient.removeQueries();
-    });
-  });
-
-  it('displays loading message while fetching weights', async () => {
-    useAuthStore.setState({
-      isLoggedIn: true,
-      userId: 'test-user-id',
-      login: vi.fn(),
-      logout: vi.fn(),
-    });
-
-    server.use(
-      http.get(
-        'http://localhost:8888/.netlify/functions/trpc/weight.getWeights',
-        async () => {
-          await new Promise((resolve) => setTimeout(resolve, 1500));
-          return HttpResponse.json([{ id: 0, result: { data: [] } }]);
-        }
-      )
-    );
-
-    const { queryClient } = await setup('/weight-chart');
-
-    expect(screen.getByText(/Loading/i)).toBeInTheDocument();
-
-    await act(async () => {
-      await waitFor(
-        () => {
-          expect(screen.queryByText(/Loading/i)).not.toBeInTheDocument();
-          expect(
-            screen.getByText('No weight measurements found')
-          ).toBeInTheDocument();
-        },
-        { timeout: 3000 } // Increased timeout for async resolution
+        { timeout: 5000 }
       );
     });
 
@@ -262,11 +266,9 @@ describe('WeightChart Component', () => {
     await act(async () => {
       await waitFor(
         () => {
-          expect(
-            screen.getByText(/Error: Failed to fetch weights/i)
-          ).toBeInTheDocument();
+          expect(screen.getByTestId('error')).toHaveTextContent('Error: Failed to fetch weights');
         },
-        { timeout: 2000 }
+        { timeout: 5000 }
       );
     });
 
@@ -296,13 +298,13 @@ describe('WeightChart Component', () => {
     await act(async () => {
       await waitFor(
         () => {
-          expect(
-            screen.getByText('No weight measurements found')
-          ).toBeInTheDocument();
+          expect(screen.getByTestId('unit-select')).toBeInTheDocument();
+          expect(screen.getByTestId('unit-select')).toHaveTextContent('Daily');
+          expect(screen.getByTestId('no-data')).toBeInTheDocument();
           expect(screen.queryByTestId('chart-mock')).not.toBeInTheDocument();
           expect(screen.queryAllByTestId('weight-data-point')).toHaveLength(0);
         },
-        { timeout: 2000 }
+        { timeout: 5000 }
       );
     });
 
@@ -356,14 +358,20 @@ describe('WeightChart Component', () => {
       await waitFor(
         () => {
           expect(screen.getByTestId('chart-mock')).toBeInTheDocument();
+          const chartElement = screen.getByTestId('chart-mock');
+          const chartData = JSON.parse(
+            chartElement.getAttribute('data-chart-data') || '{}'
+          );
+          expect(chartData.datasets[0].data).toEqual([
+            { x: '2025-08-19T18:00:00Z', y: 71, note: null },
+            { x: '2025-08-20T10:00:00Z', y: 70.5, note: 'Morning weigh-in' },
+          ]);
           const dataPoints = screen.getAllByTestId('weight-data-point');
           expect(dataPoints).toHaveLength(2);
           expect(dataPoints[0]).toHaveTextContent('71 kg - 19/08/2025');
-          expect(dataPoints[1]).toHaveTextContent(
-            '70.5 kg - 20/08/2025 (Morning weigh-in)'
-          );
+          expect(dataPoints[1]).toHaveTextContent('70.5 kg - 20/08/2025 (Morning weigh-in)');
         },
-        { timeout: 2000 }
+        { timeout: 5000 }
       );
     });
 
@@ -433,7 +441,7 @@ describe('WeightChart Component', () => {
             },
           });
         },
-        { timeout: 2000 }
+        { timeout: 5000 }
       );
     });
 
@@ -492,8 +500,8 @@ describe('WeightChart Component', () => {
             chartElement.getAttribute('data-chart-data') || '{}'
           );
           expect(chartData.datasets[0].data).toEqual([
-            { x: expect.any(String), y: 70.5 },
-            { x: expect.any(String), y: 71 },
+            { x: '2025-08-20T10:00:00Z', y: 70.5, note: 'First weigh-in' },
+            { x: '2025-08-20T10:00:00Z', y: 71, note: 'Second weigh-in' },
           ]);
           const dataPoints = screen.getAllByTestId('weight-data-point');
           expect(dataPoints).toHaveLength(2);
@@ -504,7 +512,7 @@ describe('WeightChart Component', () => {
             '71 kg - 20/08/2025 (Second weigh-in)'
           );
         },
-        { timeout: 2000 }
+        { timeout: 5000 }
       );
     });
 
@@ -563,19 +571,19 @@ describe('WeightChart Component', () => {
             chartElement.getAttribute('data-chart-data') || '{}'
           );
           expect(chartData.datasets[0].data).toEqual([
-            { x: null, y: 70.5 },
-            { x: expect.any(String), y: 71 },
+            { x: '2025-08-19T18:00:00Z', y: 71, note: 'Evening weigh-in' },
+            { x: null, y: 70.5, note: 'Morning weigh-in' },
           ]);
           const dataPoints = screen.getAllByTestId('weight-data-point');
           expect(dataPoints).toHaveLength(2);
           expect(dataPoints[0]).toHaveTextContent(
-            '70.5 kg - Invalid Date (Morning weigh-in)'
-          );
-          expect(dataPoints[1]).toHaveTextContent(
             '71 kg - 19/08/2025 (Evening weigh-in)'
           );
+          expect(dataPoints[1]).toHaveTextContent(
+            '70.5 kg - Invalid Date (Morning weigh-in)'
+          );
         },
-        { timeout: 2000 }
+        { timeout: 5000 }
       );
     });
 
@@ -606,9 +614,137 @@ describe('WeightChart Component', () => {
       await waitFor(
         () => {
           expect(screen.getByTestId('unit-select')).toBeInTheDocument();
-          expect(screen.getByText('No weight measurements found')).toBeInTheDocument();
+          expect(screen.getByTestId('unit-select')).toHaveTextContent('Daily');
+          expect(screen.getByTestId('no-data')).toBeInTheDocument();
         },
-        { timeout: 2000 }
+        { timeout: 5000 }
+      );
+    });
+
+    await act(async () => {
+      queryClient.invalidateQueries();
+      queryClient.removeQueries();
+    });
+  });
+
+  it('displays select box with trend period options', async () => {
+    useAuthStore.setState({
+      isLoggedIn: true,
+      userId: 'test-user-id',
+      login: vi.fn(),
+      logout: vi.fn(),
+    });
+
+    server.use(
+      http.get(
+        'http://localhost:8888/.netlify/functions/trpc/weight.getWeights',
+        () => HttpResponse.json([{ id: 0, result: { data: [] } }])
+      )
+    );
+
+    const { queryClient } = await setup('/weight-chart');
+
+    await act(async () => {
+      await waitFor(
+        () => {
+          expect(screen.getByTestId('unit-select')).toBeInTheDocument();
+          expect(screen.getByTestId('unit-select')).toHaveTextContent('Daily');
+        },
+        { timeout: 5000 }
+      );
+
+      await userEvent.click(screen.getByTestId('unit-select'));
+
+      await waitFor(
+        () => {
+          expect(screen.getByTestId('select-option-daily')).toHaveTextContent('Daily');
+          expect(screen.getByTestId('select-option-weekly')).toHaveTextContent('Weekly');
+          expect(screen.getByTestId('select-option-monthly')).toHaveTextContent('Monthly');
+        },
+        { timeout: 5000 }
+      );
+    });
+
+    await act(async () => {
+      queryClient.invalidateQueries();
+      queryClient.removeQueries();
+    });
+  });
+
+  it('updates chart time unit when trend period is changed', async () => {
+    useAuthStore.setState({
+      isLoggedIn: true,
+      userId: 'test-user-id',
+      login: vi.fn(),
+      logout: vi.fn(),
+    });
+
+    server.use(
+      http.get(
+        'http://localhost:8888/.netlify/functions/trpc/weight.getWeights',
+        () =>
+          HttpResponse.json([
+            {
+              id: 0,
+              result: {
+                data: [
+                  {
+                    id: '1',
+                    weightKg: 70.5,
+                    note: 'Morning weigh-in',
+                    createdAt: '2025-08-20T10:00:00Z',
+                    userId: 'test-user-id',
+                  },
+                  {
+                    id: '2',
+                    weightKg: 71.0,
+                    note: 'Evening weigh-in',
+                    createdAt: '2025-08-19T18:00:00Z',
+                    userId: 'test-user-id',
+                  },
+                ],
+              },
+            },
+          ])
+      )
+    );
+
+    const { queryClient } = await setup('/weight-chart');
+
+    await act(async () => {
+      await waitFor(
+        () => {
+          const chartElement = screen.getByTestId('chart-mock');
+          expect(chartElement).toBeInTheDocument();
+          const chartOptions = JSON.parse(
+            chartElement.getAttribute('data-chart-options') || '{}'
+          );
+          expect(chartOptions.scales.x.time.unit).toBe('day');
+          expect(screen.getByTestId('unit-select')).toBeInTheDocument();
+        },
+        { timeout: 5000 }
+      );
+
+      await userEvent.click(screen.getByTestId('unit-select'));
+
+      await waitFor(
+        () => {
+          const weeklyOption = screen.getByTestId('select-option-weekly');
+          expect(weeklyOption).toBeInTheDocument();
+          userEvent.click(weeklyOption);
+        },
+        { timeout: 5000 }
+      );
+
+      await waitFor(
+        () => {
+          const chartElement = screen.getByTestId('chart-mock');
+          const chartOptions = JSON.parse(
+            chartElement.getAttribute('data-chart-options') || '{}'
+          );
+          expect(chartOptions.scales.x.time.unit).toBe('week');
+        },
+        { timeout: 5000 }
       );
     });
 

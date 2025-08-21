@@ -1,4 +1,3 @@
-// src/setupTests.ts
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
 
@@ -30,3 +29,21 @@ Object.defineProperty(window, 'matchMedia', {
   writable: true,
   value: vi.fn().mockImplementation((query: string) => matchMediaMock(query === '(prefers-color-scheme: dark)')),
 });
+
+// Polyfill PointerEvent for jsdom to support @radix-ui/react-select
+if (typeof window !== 'undefined') {
+  window.PointerEvent = class PointerEvent extends Event {
+    constructor(type: string, init?: EventInit) {
+      super(type, init);
+    }
+  } as any;
+
+  if (!Element.prototype.hasPointerCapture) {
+    Element.prototype.hasPointerCapture = () => false;
+  }
+
+  // Polyfill scrollIntoView for jsdom
+  if (!Element.prototype.scrollIntoView) {
+    Element.prototype.scrollIntoView = () => {};
+  }
+}

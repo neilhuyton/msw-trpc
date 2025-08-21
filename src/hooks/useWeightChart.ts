@@ -1,132 +1,79 @@
-// src/hooks/useWeightChart.ts
-import { useEffect } from 'react';
-import { useNavigate } from '@tanstack/react-router';
+// src/useWeightChart.ts
+import { useMemo } from 'react';
 import { trpc } from '../trpc';
-import { useAuthStore } from '../store/authStore';
-import type { TooltipItem } from 'chart.js';
 
-// Define the Weight type based on the actual data shape
-interface Weight {
-  id: string;
-  weightKg: number;
-  note?: string | null;
-  userId: string;
-  createdAt: string;
-}
+export const useWeightChart = (trendPeriod: 'daily' | 'weekly' | 'monthly' = 'daily') => {
+  const { data, isLoading, isError, error } = trpc.weight.getWeights.useQuery();
 
-export function useWeightChart() {
-  const { isLoggedIn } = useAuthStore();
-  const navigate = useNavigate();
-  const {
-    data: weights,
-    isLoading,
-    isError,
-    error,
-  } = trpc.weight.getWeights.useQuery();
+  const weights = useMemo(() => {
+    if (!data) return [];
+    return data.sort((a, b) => {
+      const dateA = new Date(a.createdAt);
+      const dateB = new Date(b.createdAt);
+      if (isNaN(dateA.getTime())) return 1;
+      if (isNaN(dateB.getTime())) return -1;
+      return dateA.getTime() - dateB.getTime();
+    });
+  }, [data]);
 
-  // Redirect to home if not logged in
-  useEffect(() => {
-    if (!isLoggedIn) {
-      navigate({ to: '/' });
-    }
-  }, [isLoggedIn, navigate]);
-
-  const sortedWeights: Weight[] = weights
-    ? [...weights].sort(
-        (a, b) =>
-          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-      )
-    : [];
-
-  const chartData = {
+  const chartData = useMemo(() => ({
     datasets: [
       {
         label: 'Weight (kg)',
-        data: sortedWeights.map((weight) => ({
-          x: new Date(weight.createdAt),
+        data: weights.map((weight) => ({
+          x: isNaN(new Date(weight.createdAt).getTime()) ? null : weight.createdAt,
           y: weight.weightKg,
+          note: weight.note,
         })),
-        borderColor: '#2563eb', // blue-600
-        backgroundColor: 'rgba(37, 99, 235, 0.2)', // blue-600 with opacity
+        borderColor: 'rgb(75, 192, 192)',
+        backgroundColor: 'rgba(75, 192, 192, 0.2)',
         tension: 0.1,
-        pointBackgroundColor: '#2563eb',
-        pointBorderColor: '#ffffff',
-        pointHoverBackgroundColor: '#1d4ed8', // blue-700
-        pointHoverBorderColor: '#2563eb',
       },
     ],
+  }), [weights]);
+
+  const timeUnitMap: Record<'daily' | 'weekly' | 'monthly', 'day' | 'week' | 'month'> = {
+    daily: 'day',
+    weekly: 'week',
+    monthly: 'month',
   };
 
-  const chartOptions = {
+  const chartOptions = useMemo(() => ({
     responsive: true,
     scales: {
       x: {
         type: 'time' as const,
         time: {
-          unit: 'day' as const,
+          unit: timeUnitMap[trendPeriod],
         },
         title: {
           display: true,
           text: 'Date',
-          color: '#374151', // gray-700
-          font: {
-            size: 14,
-            weight: 500, // Changed from '500' to 500
-          },
-        },
-        grid: {
-          color: '#e5e7eb', // gray-200
         },
       },
       y: {
         title: {
           display: true,
           text: 'Weight (kg)',
-          color: '#374151', // gray-700
-          font: {
-            size: 14,
-            weight: 500, // Changed from '500' to 500
-          },
         },
         beginAtZero: false,
-        grid: {
-          color: '#e5e7eb', // gray-200
-        },
       },
     },
     plugins: {
       legend: {
         display: true,
-        labels: {
-          color: '#374151', // gray-700
-          font: {
-            size: 14,
-          },
-        },
       },
       tooltip: {
-        backgroundColor: '#1f2937', // gray-800 (matches navigation)
-        titleColor: '#ffffff',
-        bodyColor: '#ffffff',
-        borderColor: '#2563eb', // blue-600
-        borderWidth: 1,
         callbacks: {
-          label: (tooltipItem: TooltipItem<'line'>): string => {
-            const index = tooltipItem.dataIndex;
-            const weight = sortedWeights[index];
-            return `${weight.weightKg} kg${weight.note ? ` (${weight.note})` : ''}`;
+          label: (context: any) => {
+            const weight = context.raw.y;
+            const note = context.raw.note ? ` (${context.raw.note})` : '';
+            return `${weight} kg${note}`;
           },
         },
       },
     },
-  };
+  }), [trendPeriod]);
 
-  return {
-    weights: sortedWeights,
-    isLoading,
-    isError,
-    error,
-    chartData,
-    chartOptions,
-  };
-}
+  return { weights, isLoading, isError, error, chartData, chartOptions };
+};
