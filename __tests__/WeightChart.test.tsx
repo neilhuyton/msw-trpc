@@ -1,4 +1,3 @@
-// __tests__/WeightChart.test.tsx
 import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest';
 import { render, screen, waitFor, cleanup } from '@testing-library/react';
 import { RouterProvider, createRouter } from '@tanstack/react-router';
@@ -10,7 +9,7 @@ import { server } from '../__mocks__/server';
 import { trpc } from '../src/trpc';
 import { router } from '../src/router';
 import { useAuthStore } from '../src/store/authStore';
-import { act } from 'react'; // Correct import for React 19
+import { act } from 'react';
 import '@testing-library/jest-dom';
 import { vi } from 'vitest';
 
@@ -575,6 +574,39 @@ describe('WeightChart Component', () => {
           expect(dataPoints[1]).toHaveTextContent(
             '71 kg - 19/08/2025 (Evening weigh-in)'
           );
+        },
+        { timeout: 2000 }
+      );
+    });
+
+    await act(async () => {
+      queryClient.invalidateQueries();
+      queryClient.removeQueries();
+    });
+  });
+
+  it('displays empty select box', async () => {
+    useAuthStore.setState({
+      isLoggedIn: true,
+      userId: 'test-user-id',
+      login: vi.fn(),
+      logout: vi.fn(),
+    });
+
+    server.use(
+      http.get(
+        'http://localhost:8888/.netlify/functions/trpc/weight.getWeights',
+        () => HttpResponse.json([{ id: 0, result: { data: [] } }])
+      )
+    );
+
+    const { queryClient } = await setup('/weight-chart');
+
+    await act(async () => {
+      await waitFor(
+        () => {
+          expect(screen.getByTestId('unit-select')).toBeInTheDocument();
+          expect(screen.getByText('No weight measurements found')).toBeInTheDocument();
         },
         { timeout: 2000 }
       );

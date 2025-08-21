@@ -1,4 +1,3 @@
-// src/components/WeightChart.tsx
 import { Line } from 'react-chartjs-2';
 import {
   Chart as ChartJS,
@@ -13,6 +12,7 @@ import {
 import 'chartjs-adapter-date-fns';
 import { useWeightChart } from '../hooks/useWeightChart';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Select, SelectContent, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 // Register Chart.js components
 ChartJS.register(LineElement, PointElement, LinearScale, TimeScale, Title, Tooltip, Legend);
@@ -43,6 +43,14 @@ function WeightChart() {
             <CardTitle className="text-2xl font-bold text-center text-gray-900">
               Weight Chart
             </CardTitle>
+            <div className="flex justify-end">
+              <Select>
+                <SelectTrigger className="w-[100px]" aria-label="Select weight unit" data-testid="unit-select">
+                  <SelectValue placeholder="Unit" />
+                </SelectTrigger>
+                <SelectContent />
+              </Select>
+            </div>
           </CardHeader>
           <CardContent className="space-y-6">
             {weights.length > 0 ? (
